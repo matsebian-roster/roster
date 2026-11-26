@@ -19,13 +19,13 @@ button:disabled{opacity:.6}#msg{margin-top:12px;font-size:14px;min-height:20px;c
 <script>
 (function () {
   var URL = 'https://excciejfclefosxalxnp.supabase.co', KEY = 'sb_publishable_P-cTinQHPP3_v2veF3PaPQ_OiGtCIpx';
-  var LOCS = [['dh', 'Carls Jr Dos Hermanas'], ['jz', 'Carls Jr Jerez'], ['ibz', 'Las Adelitas Ibiza'], ['pri', 'Las Adelitas Princesa'], ['elena', 'Elena · Las Adelitas']];
+  var LOCS = [['dh', 'Carls Jr Dos Hermanas'], ['jz', 'Carls Jr Jerez'], ['ibz', 'Las Adelitas Ibiza'], ['pri', 'Las Adelitas Princesa'], ['elena', 'Elena · Las Adelitas'], ['jose', 'José · Dirección']];
   var $ = function (i) { return document.getElementById(i); };
   var ls = { g: function (k) { try { return localStorage.getItem(k); } catch (e) { return null; } }, s: function (k, v) { try { localStorage.setItem(k, v); } catch (e) { } }, d: function (k) { try { localStorage.removeItem(k); } catch (e) { } } };
   var jl = function (k) { try { return JSON.parse(ls.g(k)); } catch (e) { return null; } };
   var msg = function (t, e) { $('msg').textContent = t || ''; $('msg').className = e ? 'e' : ''; };
   $('loc').innerHTML = LOCS.map(function (l) { return '<option value="' + l[0] + '">' + l[1] + '</option>'; }).join('');
-  var email = function (l, t) { return l === 'elena' ? 'elena@matsebian-roster.com' : l + '-' + t + '@matsebian-roster.com'; };
+  var email = function (l, t) { return l === 'elena' || l === 'jose' ? l + '@matsebian-roster.com' : l + '-' + t + '@matsebian-roster.com'; };
   function api(path, o, tok) {
     var h = { apikey: KEY, 'Content-Type': 'application/json' }; if (tok) h.Authorization = 'Bearer ' + tok;
     var c = new AbortController(), t = setTimeout(function () { c.abort(); }, 25000);
@@ -53,18 +53,19 @@ button:disabled{opacity:.6}#msg{margin-top:12px;font-size:14px;min-height:20px;c
     var em = email(loc, tipo), tok = await token(em, pw);
     if (!tok) return false;
     msg('Descargando la app y los datos de tu local…');
-    var res = await Promise.all([fila('direccion/app_codigo', tok), fila(loc + '/_app', tok)]);
+    var res = await Promise.all([fila(loc === 'jose' ? 'direccion/app_codigo_jose' : 'direccion/app_codigo', tok), fila(loc + '/_app', tok)]);
     if (!res[0] || !res[0].html || !res[1] || !res[1].x) throw new Error('la app de este local todavía no está publicada en la nube');
     ls.s('ldacc', loc + '|' + tipo);
     try { if (!sessionStorage.getItem('rosterEntrar')) sessionStorage.removeItem('rosterDentro'); } catch (e) { }   // al abrir de nuevo, el Roster vuelve a leer toda la nube antes de dejar entrar
     var datos = JSON.stringify(res[1].x).replace(/</g, '\\x3c');
     var html = res[0].html.split('/*__DATA__*/').join(datos);
+    if (res[1].h) html = html.split('/*__HIST__*/{}').join(JSON.stringify(res[1].h).replace(/</g, '\\x3c'));
     document.open(); document.write(html); document.close();
     return true;
   }
   function form(txt) {
     var u = (ls.g('ldacc') || '').split('|'); if (u[0]) { $('loc').value = u[0]; $('tipo').value = u[1] || 'enc'; }
-    var ver = function () { $('tipo').parentNode; $('tipo').previousElementSibling.style.display = $('tipo').style.display = $('loc').value === 'elena' ? 'none' : ''; $('kw').style.display = ls.g('sbpw|' + email($('loc').value, $('tipo').value)) ? 'none' : 'block'; };
+    var ver = function () { $('tipo').parentNode; $('tipo').previousElementSibling.style.display = $('tipo').style.display = ($('loc').value === 'elena' || $('loc').value === 'jose') ? 'none' : ''; $('kw').style.display = ls.g('sbpw|' + email($('loc').value, $('tipo').value)) ? 'none' : 'block'; };
     $('loc').onchange = $('tipo').onchange = ver; ver();
     $('sub').textContent = 'Elige tu local y tu cuenta.'; $('f').style.display = 'block'; msg(txt, !!txt);
     $('f').onsubmit = async function (ev) {
