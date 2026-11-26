@@ -11,8 +11,9 @@ button:disabled{opacity:.6}#msg{margin-top:12px;font-size:14px;min-height:20px;c
 </style></head><body>
 <div class="c" id="c"><h1>Roster Matsebian</h1><p id="sub">Abriendo…</p>
 <form id="f" style="display:none" autocomplete="on">
-<label for="loc">Local</label><select id="loc"></select>
-<label for="tipo">Cuenta</label><select id="tipo"><option value="enc">Encargados</option><option value="ger">Gerente</option></select>
+<div id="sel"><label for="loc">Local</label><select id="loc"></select>
+<label for="tipo">Cuenta</label><select id="tipo"><option value="enc">Encargados</option><option value="ger">Gerente</option></select></div>
+<p id="otrol" style="display:none;margin:10px 0 0;text-align:center"><a href="#" id="otro" style="color:#b91c1c;font-size:14px">Entrar a un local</a></p>
 <div id="kw"><label for="pw">Clave de conexión (la da dirección; solo se pide una vez en este equipo)</label><input id="pw" type="password" autocomplete="current-password"></div>
 <button id="go" type="submit">Abrir el Roster</button></form>
 <div id="msg"></div></div>
@@ -54,6 +55,17 @@ button:disabled{opacity:.6}#msg{margin-top:12px;font-size:14px;min-height:20px;c
     if (!tok) return false;
     msg('Descargando la app y los datos de tu local…');
     var res = await Promise.all([fila(loc === 'jose' ? 'direccion/app_codigo_jose' : 'direccion/app_codigo', tok), fila(loc + '/_app', tok)]);
+    if (loc === 'jose' && res[1] && res[1].x) {      // tu Roster web: datos vivos de la nube (separados del Dropbox) + tu planning
+      var H = {}, off = 0, pg;
+      do {
+        var rr = await api('/rest/v1/datos?select=ruta,datos&or=' + encodeURIComponent('(ruta.like.dh/*,ruta.like.jz/*,ruta.like.ibz/*,ruta.like.pri/*,ruta.like.direccion/*)') + '&order=ruta.asc&limit=500&offset=' + off, null, tok);
+        if (rr.status === 401) throw new Error('sesion'); if (!rr.ok) throw new Error('la nube respondió ' + rr.status);
+        pg = await rr.json(); off += pg.length;
+        pg.forEach(function (x) { var m = x.ruta.match(/^([a-z]+)\/(.+)$/); if (!m || /(^|\/)(_app|_sembrado|_plan|horarios)$|^direccion\/app_codigo|\/adjuntos\//.test(x.ruta) || (x.datos && x.datos._borrado)) return; (H[m[1]] = H[m[1]] || {})[m[2]] = x.datos; });
+      } while (pg.length === 500);
+      res[1].h = H;
+      var pl = await fila('jose/_plan', tok); if (pl && pl.plan) res[1].x.planning = pl.plan;
+    }
     if (!res[0] || !res[0].html || !res[1] || !res[1].x) throw new Error('la app de este local todavía no está publicada en la nube');
     ls.s('ldacc', loc + '|' + tipo);
     try { if (!sessionStorage.getItem('rosterEntrar')) sessionStorage.removeItem('rosterDentro'); } catch (e) { }   // al abrir de nuevo, el Roster vuelve a leer toda la nube antes de dejar entrar
@@ -64,9 +76,12 @@ button:disabled{opacity:.6}#msg{margin-top:12px;font-size:14px;min-height:20px;c
     return true;
   }
   function form(txt) {
-    var u = (ls.g('ldacc') || '').split('|'); if (u[0]) { $('loc').value = u[0]; $('tipo').value = u[1] || 'enc'; }
+    var u = (ls.g('ldacc') || 'jose|enc').split('|'); if (u[0]) { $('loc').value = u[0]; $('tipo').value = u[1] || 'enc'; }
     var ver = function () { $('tipo').parentNode; $('tipo').previousElementSibling.style.display = $('tipo').style.display = ($('loc').value === 'elena' || $('loc').value === 'jose') ? 'none' : ''; $('kw').style.display = ls.g('sbpw|' + email($('loc').value, $('tipo').value)) ? 'none' : 'block'; };
-    $('loc').onchange = $('tipo').onchange = ver; ver();
+    $('loc').onchange = $('tipo').onchange = ver;
+    if (u[0] === 'jose') { $('loc').value = 'jose'; $('sel').style.display = 'none'; $('otrol').style.display = 'block'; }   // de primeras entra en la app de dirección; los locales, con el enlace de abajo
+    $('otro').onclick = function (e) { e.preventDefault(); $('sel').style.display = ''; $('otrol').style.display = 'none'; $('loc').value = 'dh'; ver(); };
+    ver();
     $('sub').textContent = 'Elige tu local y tu cuenta.'; $('f').style.display = 'block'; msg(txt, !!txt);
     $('f').onsubmit = async function (ev) {
       ev.preventDefault(); $('go').disabled = true;
@@ -75,7 +90,7 @@ button:disabled{opacity:.6}#msg{margin-top:12px;font-size:14px;min-height:20px;c
       if ($('go')) $('go').disabled = false;
     };
   }
-  var u = (ls.g('ldacc') || '').split('|');
+  var u = (ls.g('ldacc') || 'jose|enc').split('|');
   if (u[0] && location.hash !== '#cambiar') {
     abrir(u[0], u[1] || 'enc', null).then(function (ok) { if (!ok) form(); }, function (e) { if (e.message === 'sesion') { ls.d('sbses|' + email(u[0], u[1] || 'enc')); } form(e.message === 'clave' || e.message === 'sesion' ? 'Hay que volver a escribir la clave de conexión.' : 'Sin conexión con la nube (' + e.message + '). Comprueba internet y recarga la página.'); });
   } else form();
