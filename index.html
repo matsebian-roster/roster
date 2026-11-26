@@ -65,7 +65,7 @@ button:disabled{opacity:.6}#msg{margin-top:12px;font-size:14px;min-height:20px;c
         pg.forEach(function (x) { var m = x.ruta.match(/^([a-z]+)\/(.+)$/); if (!m || /(^|\/)(_app|_sembrado|_plan|horarios)$|^direccion\/app_codigo|\/adjuntos\//.test(x.ruta) || (x.datos && x.datos._borrado)) return; (H[m[1]] = H[m[1]] || {})[m[2]] = x.datos; });
       } while (pg.length === 500);
       res[1].h = H;
-      var pl = await fila('jose/_plan', tok); if (pl && pl.plan) res[1].x.planning = pl.plan;
+      res[1].x.planningDb = (await fila('jose/planning_db', tok)) || {};
     }
     if (!res[0] || !res[0].html || !res[1] || !res[1].x) throw new Error('la app de este local todavía no está publicada en la nube');
     if (!tmp()) ls.s('ldacc', loc + '|' + tipo);
