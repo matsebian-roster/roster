@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="robots" content="noindex,nofollow"><title>Roster Matsebian</title>
+<style>
+*{box-sizing:border-box}body{margin:0;min-height:100vh;display:grid;place-items:center;background:#f3f4f6;font:16px/1.4 -apple-system,Segoe UI,Roboto,sans-serif;color:#111827}
+.c{background:#fff;border-radius:16px;box-shadow:0 8px 30px rgba(0,0,0,.1);padding:28px;width:min(92vw,380px)}
+h1{font-size:20px;margin:0 0 4px}p{margin:0 0 16px;color:#6b7280;font-size:14px}
+label{display:block;font-weight:600;font-size:13px;margin:12px 0 4px}
+select,input{width:100%;padding:11px 12px;border:1px solid #d1d5db;border-radius:10px;font:inherit;background:#fff}
+button{margin-top:18px;width:100%;padding:12px;border:0;border-radius:10px;background:#b91c1c;color:#fff;font:600 16px inherit;cursor:pointer}
+button:disabled{opacity:.6}#msg{margin-top:12px;font-size:14px;min-height:20px;color:#6b7280}#msg.e{color:#b91c1c}
+</style></head><body>
+<div class="c" id="c"><h1>Roster Matsebian</h1><p id="sub">Abriendo…</p>
+<form id="f" style="display:none" autocomplete="on">
+<label for="loc">Local</label><select id="loc"></select>
+<label for="tipo">Cuenta</label><select id="tipo"><option value="enc">Encargados</option><option value="ger">Gerente</option></select>
+<div id="kw"><label for="pw">Clave de conexión (la da dirección; solo se pide una vez en este equipo)</label><input id="pw" type="password" autocomplete="current-password"></div>
+<button id="go" type="submit">Abrir el Roster</button></form>
+<div id="msg"></div></div>
+<script>
+(function () {
+  var URL = 'https://excciejfclefosxalxnp.supabase.co', KEY = 'sb_publishable_P-cTinQHPP3_v2veF3PaPQ_OiGtCIpx';
+  var LOCS = [['dh', 'Carls Jr Dos Hermanas'], ['jz', 'Carls Jr Jerez'], ['ibz', 'Las Adelitas Ibiza'], ['pri', 'Las Adelitas Princesa'], ['elena', 'Elena · Las Adelitas']];
+  var $ = function (i) { return document.getElementById(i); };
+  var ls = { g: function (k) { try { return localStorage.getItem(k); } catch (e) { return null; } }, s: function (k, v) { try { localStorage.setItem(k, v); } catch (e) { } }, d: function (k) { try { localStorage.removeItem(k); } catch (e) { } } };
+  var jl = function (k) { try { return JSON.parse(ls.g(k)); } catch (e) { return null; } };
+  var msg = function (t, e) { $('msg').textContent = t || ''; $('msg').className = e ? 'e' : ''; };
+  $('loc').innerHTML = LOCS.map(function (l) { return '<option value="' + l[0] + '">' + l[1] + '</option>'; }).join('');
+  var email = function (l, t) { return l === 'elena' ? 'elena@matsebian-roster.com' : l + '-' + t + '@matsebian-roster.com'; };
+  function api(path, o, tok) {
+    var h = { apikey: KEY, 'Content-Type': 'application/json' }; if (tok) h.Authorization = 'Bearer ' + tok;
+    var c = new AbortController(), t = setTimeout(function () { c.abort(); }, 25000);
+    return fetch(URL + path, { method: (o && o.method) || 'GET', body: o && o.body, headers: h, signal: c.signal }).finally(function () { clearTimeout(t); });
+  }
+  async function token(em, pw) {   // misma sesión y misma clave guardada que usa la app después (sbses|… y sbpw|…)
+    var k = 'sbses|' + em, s = jl(k), now = Date.now() / 1000;
+    if (s && s.exp - 60 > now && !pw) return s.tok;
+    var guarda = function (j) { ls.s(k, JSON.stringify({ tok: j.access_token, ref: j.refresh_token, exp: now + (j.expires_in || 3600) })); return j.access_token; };
+    if (s && s.ref) { try { var r0 = await api('/auth/v1/token?grant_type=refresh_token', { method: 'POST', body: JSON.stringify({ refresh_token: s.ref }) }); if (r0.ok) return guarda(await r0.json()); } catch (e) { } }
+    var p = pw || ls.g('sbpw|' + em); if (!p) return null;
+    var r = await api('/auth/v1/token?grant_type=password', { method: 'POST', body: JSON.stringify({ email: em, password: p }) });
+    if (r.ok) { ls.s('sbpw|' + em, p); return guarda(await r.json()); }
+    if (r.status === 400 || r.status === 401) { ls.d('sbpw|' + em); throw new Error('clave'); }
+    throw new Error('la nube respondió ' + r.status);
+  }
+  async function fila(ruta, tok) {
+    var r = await api('/rest/v1/datos?select=datos&ruta=eq.' + encodeURIComponent(ruta), null, tok);
+    if (r.status === 401) { throw new Error('sesion'); }
+    if (!r.ok) throw new Error('la nube respondió ' + r.status);
+    var a = await r.json(); return a[0] && a[0].datos;
+  }
+  async function abrir(loc, tipo, pw) {
+    msg('Conectando con la nube…');
+    var em = email(loc, tipo), tok = await token(em, pw);
+    if (!tok) return false;
+    msg('Descargando la app y los datos de tu local…');
+    var res = await Promise.all([fila('direccion/app_codigo', tok), fila(loc + '/_app', tok)]);
+    if (!res[0] || !res[0].html || !res[1] || !res[1].x) throw new Error('la app de este local todavía no está publicada en la nube');
+    ls.s('ldacc', loc + '|' + tipo);
+    try { if (!sessionStorage.getItem('rosterEntrar')) sessionStorage.removeItem('rosterDentro'); } catch (e) { }   // al abrir de nuevo, el Roster vuelve a leer toda la nube antes de dejar entrar
+    var datos = JSON.stringify(res[1].x).replace(/</g, '\\x3c');
+    var html = res[0].html.split('/*__DATA__*/').join(datos);
+    document.open(); document.write(html); document.close();
+    return true;
+  }
+  function form(txt) {
+    var u = (ls.g('ldacc') || '').split('|'); if (u[0]) { $('loc').value = u[0]; $('tipo').value = u[1] || 'enc'; }
+    var ver = function () { $('tipo').parentNode; $('tipo').previousElementSibling.style.display = $('tipo').style.display = $('loc').value === 'elena' ? 'none' : ''; $('kw').style.display = ls.g('sbpw|' + email($('loc').value, $('tipo').value)) ? 'none' : 'block'; };
+    $('loc').onchange = $('tipo').onchange = ver; ver();
+    $('sub').textContent = 'Elige tu local y tu cuenta.'; $('f').style.display = 'block'; msg(txt, !!txt);
+    $('f').onsubmit = async function (ev) {
+      ev.preventDefault(); $('go').disabled = true;
+      try { if (!(await abrir($('loc').value, $('tipo').value, $('pw').value))) { msg('Escribe la clave de conexión.', true); $('kw').style.display = 'block'; } }
+      catch (e) { msg(e.message === 'clave' || e.message === 'sesion' ? 'La clave de conexión no es correcta.' : 'No se ha podido abrir: ' + e.message, true); $('kw').style.display = 'block'; }
+      if ($('go')) $('go').disabled = false;
+    };
+  }
+  var u = (ls.g('ldacc') || '').split('|');
+  if (u[0] && location.hash !== '#cambiar') {
+    abrir(u[0], u[1] || 'enc', null).then(function (ok) { if (!ok) form(); }, function (e) { if (e.message === 'sesion') { ls.d('sbses|' + email(u[0], u[1] || 'enc')); } form(e.message === 'clave' || e.message === 'sesion' ? 'Hay que volver a escribir la clave de conexión.' : 'Sin conexión con la nube (' + e.message + '). Comprueba internet y recarga la página.'); });
+  } else form();
+})();
+</script></body></html>
