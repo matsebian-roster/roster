@@ -27,6 +27,7 @@ button:disabled{opacity:.6}#msg{margin-top:12px;font-size:14px;min-height:20px;c
   var msg = function (t, e) { $('msg').textContent = t || ''; $('msg').className = e ? 'e' : ''; };
   $('loc').innerHTML = LOCS.map(function (l) { return '<option value="' + l[0] + '">' + l[1] + '</option>'; }).join('');
   var tmp = function () { try { return sessionStorage.getItem('ldtemp'); } catch (e) { return null; } };
+  var hh = (location.hash || '').slice(1), pre = /^((dh|jz|ibz|pri)(-(enc|ger))?|elena|jose)$/.test(hh) ? hh.replace('-', '|') : '';   // enlaces por local: .../roster/#dh  #dh-ger  #jz  #ibz  #pri  #elena  #jose
   var email = function (l, t) { return l === 'elena' || l === 'jose' ? l + '@matsebian-roster.com' : l + '-' + t + '@matsebian-roster.com'; };
   function api(path, o, tok) {
     var h = { apikey: KEY, 'Content-Type': 'application/json' }; if (tok) h.Authorization = 'Bearer ' + tok;
@@ -77,7 +78,7 @@ button:disabled{opacity:.6}#msg{margin-top:12px;font-size:14px;min-height:20px;c
     return true;
   }
   function form(txt) {
-    var u = (tmp() || ls.g('ldacc') || '').split('|'); if (u[0]) { $('loc').value = u[0]; $('tipo').value = u[1] || 'enc'; }
+    var u = (tmp() || pre || ls.g('ldacc') || '').split('|'); if (u[0]) { $('loc').value = u[0]; $('tipo').value = u[1] || 'enc'; }
     var ver = function () { $('tipo').parentNode; $('tipo').previousElementSibling.style.display = $('tipo').style.display = ($('loc').value === 'elena' || $('loc').value === 'jose') ? 'none' : ''; $('kw').style.display = ls.g('sbpw|' + email($('loc').value, $('tipo').value)) ? 'none' : 'block'; };
     $('loc').onchange = $('tipo').onchange = ver;
     if (u[0] === 'jose') { $('loc').value = 'jose'; $('sel').style.display = 'none'; $('otrol').style.display = 'block'; }   // de primeras entra en la app de dirección; los locales, con el enlace de abajo
@@ -91,7 +92,7 @@ button:disabled{opacity:.6}#msg{margin-top:12px;font-size:14px;min-height:20px;c
       if ($('go')) $('go').disabled = false;
     };
   }
-  var u = (tmp() || ls.g('ldacc') || '').split('|');
+  var u = (tmp() || pre || ls.g('ldacc') || '').split('|');
   if (u[0] && location.hash !== '#cambiar') {
     abrir(u[0], u[1] || 'enc', null).then(function (ok) { if (!ok) form(); }, function (e) { if (e.message === 'sesion') { ls.d('sbses|' + email(u[0], u[1] || 'enc')); } form(e.message === 'clave' || e.message === 'sesion' ? 'Hay que volver a escribir la clave de conexión.' : 'Sin conexión con la nube (' + e.message + '). Comprueba internet y recarga la página.'); });
   } else form();
