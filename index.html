@@ -26,8 +26,8 @@ button:disabled{opacity:.6}#msg{margin-top:12px;font-size:14px;min-height:20px;c
   var jl = function (k) { try { return JSON.parse(ls.g(k)); } catch (e) { return null; } };
   var msg = function (t, e) { $('msg').textContent = t || ''; $('msg').className = e ? 'e' : ''; };
   $('loc').innerHTML = LOCS.map(function (l) { return '<option value="' + l[0] + '">' + l[1] + '</option>'; }).join('');
-  var tmp = function () { try { return sessionStorage.getItem('ldtemp'); } catch (e) { return null; } };
   var hh = (location.hash || '').slice(1), pre = /^((dh|jz|ibz|pri)(-(enc|ger))?|elena|jose)$/.test(hh) ? hh.replace('-', '|') : '';   // enlaces por local: .../roster/#dh  #dh-ger  #jz  #ibz  #pri  #elena  #jose
+  var tmp = function () { try { return sessionStorage.getItem('ldtemp'); } catch (e) { return null; } };
   var email = function (l, t) { return l === 'elena' || l === 'jose' ? l + '@matsebian-roster.com' : l + '-' + t + '@matsebian-roster.com'; };
   function api(path, o, tok) {
     var h = { apikey: KEY, 'Content-Type': 'application/json' }; if (tok) h.Authorization = 'Bearer ' + tok;
