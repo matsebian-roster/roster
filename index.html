@@ -77,7 +77,7 @@ button:disabled{opacity:.6}#msg{margin-top:12px;font-size:14px;min-height:20px;c
     return true;
   }
   function form(txt) {
-    var u = (tmp() || ls.g('ldacc') || 'jose|enc').split('|'); if (u[0]) { $('loc').value = u[0]; $('tipo').value = u[1] || 'enc'; }
+    var u = (tmp() || ls.g('ldacc') || '').split('|'); if (u[0]) { $('loc').value = u[0]; $('tipo').value = u[1] || 'enc'; }
     var ver = function () { $('tipo').parentNode; $('tipo').previousElementSibling.style.display = $('tipo').style.display = ($('loc').value === 'elena' || $('loc').value === 'jose') ? 'none' : ''; $('kw').style.display = ls.g('sbpw|' + email($('loc').value, $('tipo').value)) ? 'none' : 'block'; };
     $('loc').onchange = $('tipo').onchange = ver;
     if (u[0] === 'jose') { $('loc').value = 'jose'; $('sel').style.display = 'none'; $('otrol').style.display = 'block'; }   // de primeras entra en la app de dirección; los locales, con el enlace de abajo
@@ -91,7 +91,7 @@ button:disabled{opacity:.6}#msg{margin-top:12px;font-size:14px;min-height:20px;c
       if ($('go')) $('go').disabled = false;
     };
   }
-  var u = (tmp() || ls.g('ldacc') || 'jose|enc').split('|');
+  var u = (tmp() || ls.g('ldacc') || '').split('|');
   if (u[0] && location.hash !== '#cambiar') {
     abrir(u[0], u[1] || 'enc', null).then(function (ok) { if (!ok) form(); }, function (e) { if (e.message === 'sesion') { ls.d('sbses|' + email(u[0], u[1] || 'enc')); } form(e.message === 'clave' || e.message === 'sesion' ? 'Hay que volver a escribir la clave de conexión.' : 'Sin conexión con la nube (' + e.message + '). Comprueba internet y recarga la página.'); });
   } else form();
