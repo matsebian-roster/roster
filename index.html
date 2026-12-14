@@ -22,7 +22,7 @@ button:disabled{opacity:.6}#msg{margin-top:12px;font-size:14px;min-height:20px;c
 <script>
 (function () {
   var URL = 'https://excciejfclefosxalxnp.supabase.co', KEY = 'sb_publishable_P-cTinQHPP3_v2veF3PaPQ_OiGtCIpx';
-  var LOCS = [['dh', 'Carls Jr Dos Hermanas'], ['jz', 'Carls Jr Jerez'], ['ibz', 'Las Adelitas Ibiza'], ['pri', 'Las Adelitas Princesa'], ['elena', 'Elena · Las Adelitas'], ['jose', 'José · Dirección'], ['vero', 'Vero · Planning (solo lectura)']];
+  var LOCS = [['dh', 'Carls Jr Dos Hermanas'], ['jz', 'Carls Jr Jerez'], ['ibz', 'Las Adelitas Ibiza'], ['pri', 'Las Adelitas Princesa'], ['elena', 'Elena · Las Adelitas'], ['jose', 'José · Dirección'], ['vero', 'Bombón · Planning']];
   var $ = function (i) { return document.getElementById(i); };
   var ls = { g: function (k) { try { return localStorage.getItem(k); } catch (e) { return null; } }, s: function (k, v) { try { localStorage.setItem(k, v); } catch (e) { } }, d: function (k) { try { localStorage.removeItem(k); } catch (e) { } } };
   var jl = function (k) { try { return JSON.parse(ls.g(k)); } catch (e) { return null; } };
@@ -62,7 +62,7 @@ button:disabled{opacity:.6}#msg{margin-top:12px;font-size:14px;min-height:20px;c
     if (dir && res[1] && res[1].x) {      // tu Roster web: datos vivos de la nube (separados) + tu planning
       var H = {}, off = 0, pg;
       do {
-        var rr = await api('/rest/v1/datos?select=ruta,datos&or=' + encodeURIComponent('(ruta.like.dh/*,ruta.like.jz/*,ruta.like.ibz/*,ruta.like.pri/*,ruta.like.direccion/*)') + '&ruta=not.like.direccion%2Fpaquete%2F*&ruta=neq.direccion%2Fgcal&order=ruta.asc&limit=500&offset=' + off, null, tok);
+        var rr = await api('/rest/v1/datos?select=ruta,datos&or=' + encodeURIComponent('(ruta.like.dh/*,ruta.like.jz/*,ruta.like.ibz/*,ruta.like.pri/*,ruta.like.direccion/*)') + '&ruta=not.like.direccion%2Fpaquete%2F*&ruta=neq.direccion%2Fgcal'+(vero?'&ruta=not.like.direccion%2Fasistente*':'')+'&order=ruta.asc&limit=500&offset=' + off, null, tok);
         if (rr.status === 401) throw new Error('sesion'); if (!rr.ok) throw new Error('la nube respondió ' + rr.status);
         pg = await rr.json(); off += pg.length;
         pg.forEach(function (x) { var m = x.ruta.match(/^([a-z]+)\/(.+)$/); if (!m || /(^|\/)(_app|_sembrado|_plan|horarios)$|^direccion\/app_codigo|\/adjuntos\//.test(x.ruta) || (x.datos && x.datos._borrado)) return; (H[m[1]] = H[m[1]] || {})[m[2]] = x.datos; });
