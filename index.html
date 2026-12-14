@@ -75,7 +75,7 @@ button:disabled{opacity:.6}#msg{margin-top:12px;font-size:14px;min-height:20px;c
     try { if (!sessionStorage.getItem('rosterEntrar')) sessionStorage.removeItem('rosterDentro'); } catch (e) { }   // al abrir de nuevo, el Roster vuelve a leer toda la nube antes de dejar entrar
     var datos = JSON.stringify(res[1].x).replace(/</g, '\\x3c');
     var html = res[0].html.split('/*__DATA__*/').join(datos);
-    if (vero) html = html.replace('<head>', '<head><script>window.SOLO_LEER=1;</script>');
+    if (vero) html = html.replace('<head>', '<head><script>window.SOLO_LEER=1;<\/script>');
     if (res[1].h) html = html.split('/*__HIST__*/{}').join(JSON.stringify(res[1].h).replace(/</g, '\\x3c'));
     document.open(); document.write(html); document.close();
     return true;
