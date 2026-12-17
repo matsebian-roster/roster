@@ -6,7 +6,7 @@
   const email = (l, t) => l === 'elena' || l === 'jose' || l === 'vero' ? l + '@matsebian-roster.com' : l + '-' + t + '@matsebian-roster.com';
   const LOCS = {dh: ['dh'], jz: ['jz'], ibz: ['ibz'], pri: ['pri'], elena: ['ibz', 'pri'], jose: ['dh', 'jz', 'ibz', 'pri']};
   const NOMBRE = {dh: 'Dos Hermanas', jz: 'Jerez', ibz: 'Ibiza', pri: 'Princesa', elena: 'Elena', jose: 'José'};
-  let C = null;
+  let C = null; const APP = g.APP || null, KACC = APP ? 'caja|' + APP.id : 'ldacc';
   function api(path, o, tok) {
     const h = {apikey: KEY, 'Content-Type': 'application/json'}; if (tok) h.Authorization = 'Bearer ' + tok; Object.assign(h, (o && o.h) || {});
     const c = new AbortController(), t = setTimeout(() => c.abort(), 25000);
@@ -24,8 +24,8 @@
     throw Error('la nube respondió ' + r.status);
   }
   // cuenta guardada por el Roster de este móvil (o la que se elige aquí)
-  function cuenta() { const u = (ls.g('ldacc') || '').split('|'); if (!u[0] || !LOCS[u[0]]) return null; const tipo = u[1] || 'enc'; return {loc: u[0], tipo, email: email(u[0], tipo), locs: LOCS[u[0]], nombre: NOMBRE[u[0]] + (LOCS[u[0]].length === 1 ? (tipo === 'ger' ? ' · gerente' : ' · encargados') : ''), de: u[0] + (LOCS[u[0]].length === 1 ? '_' + tipo : '')}; }
-  async function entrar(loc, tipo, pw) { const em = email(loc, tipo), t = await token(em, pw); if (!t) return null; ls.s('ldacc', loc + '|' + tipo); C = cuenta(); return C; }
+  function cuenta() { let u = (ls.g(KACC) || '').split('|'); if (APP && !APP.locs.includes(u[0])) { u = (ls.g('ldacc') || '').split('|'); if (!APP.locs.includes(u[0])) return null; u[1] = u[1] || 'enc'; } if (!u[0] || !LOCS[u[0]]) return null; const tipo = u[1] || 'enc'; return {loc: u[0], tipo, email: email(u[0], tipo), locs: LOCS[u[0]], nombre: NOMBRE[u[0]] + (LOCS[u[0]].length === 1 ? (tipo === 'ger' ? ' · gerente' : ' · encargados') : ''), de: u[0] + (LOCS[u[0]].length === 1 ? '_' + tipo : '')}; }
+  async function entrar(loc, tipo, pw) { const em = email(loc, tipo), t = await token(em, pw); if (!t) return null; ls.s(KACC, loc + '|' + tipo); C = cuenta(); return C; }
   async function iniciar() { C = cuenta(); if (!C) return null; try { return (await token(C.email)) ? C : null; } catch (e) { if (e.message === 'clave') return null; C.sinRed = e.message; return C; } }
   const tok = async () => { const t = await token(C.email); if (!t) throw Error('sesion'); return t; };
   async function fila(ruta) {
@@ -49,5 +49,5 @@
     }
     throw Error('el Roster estaba guardando a la vez; vuelve a intentarlo');
   }
-  g.NUBE = {iniciar, entrar, cuenta: () => C, fila, cambiar, LOCS, salir: () => { if (C) { ls.d('sbses|' + C.email); } ls.d('ldacc'); C = null; }};
+  g.NUBE = {iniciar, entrar, cuenta: () => C, fila, cambiar, LOCS, salir: () => { C = null; }};
 })(window);
