@@ -23,6 +23,12 @@
     // número de pedidos de Glovo, Uber y Just Eat: un «1» suelto no se detecta solo, se lee el hueco entre el nombre y el importe
     for (const t of R) if (t.tipo === 'tpv' && !t.err.length) for (const c of t.cobros) { if (c.n || !c.imp || !/glovo|uber|justeat/.test(c.k) || !c.f) continue; const B = c.f.b, z = B[B.length - 1], a = B[B.length - 2]; if (!a || !/\d[.,]?\d\d$/.test(z.s)) continue;
       const q = Math.cos(z.t), m = {u0: a.u + a.w / 2, u1: z.u - z.w / 2}; if (m.u1 - m.u0 < z.h * .5) continue; for (const ex of [.05, .25, -.15]) { const u0 = m.u0 - z.h * ex, u1 = m.u1 + z.h * ex, uc = (u0 + u1) / 2, d = uc - z.u, g = t.t.ang, r = await OCR.leer(t.src || src, {cx: z.cx + d * Math.cos(g), cy: z.cy + d * Math.sin(g), w: u1 - u0, h: z.h, t: g}); const k = r.s.match(/^[^0-9]*([1-9]\d?)[^0-9]*$/); (c.h = c.h || []).push(r.s); if (k && r.c > .6) { c.n = +k[1]; break; } } }
+    // comensales de Las Adelitas: un número suelto de una cifra («Barra 3») a veces no se detecta: se lee el hueco entre el nombre y la media
+    for (const t of R) if ((t.tipo === 'adx' || t.tipo === 'adz') && t.centros && t.centros.some(c => c.n === undefined)) {
+      for (const c of t.centros) { if (c.n !== undefined || !c.f) continue; const B = c.f.b, zi = B.findIndex(b => /\d[.,]\d\d/.test(b.s)), z = B[zi], a = B[zi - 1]; if (!z || !a) continue;
+        const m = {u0: a.u + a.w / 2, u1: z.u - z.w / 2}; if (m.u1 - m.u0 < z.h * .5) continue;
+        for (const ex of [.05, .25, -.15]) { const u0 = m.u0 - z.h * ex, u1 = m.u1 + z.h * ex, uc = (u0 + u1) / 2, d = uc - z.u, g = t.t.ang, r = await OCR.leer(t.src || src, {cx: z.cx + d * Math.cos(g), cy: z.cy + d * Math.sin(g), w: u1 - u0, h: z.h, t: g}); const k = r.s.match(/^[^0-9]*(\d{1,3})[^0-9]*$/); if (k && r.c > .6 && (+k[1] === 0) === (c.med === 0)) { c.n = +k[1]; break; } } }
+      if (t.centros.every(c => c.n !== undefined)) { t.com = t.centros.reduce((a, c) => a + c.n, 0); t.err = t.err.filter(e => e !== 'los comensales'); } }
     return {L, T: R, otras: T.length - util(T).length, repetidas: n0};
   };
 })(window);
