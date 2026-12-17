@@ -52,11 +52,11 @@ summary{min-height:44px;display:flex;align-items:center;cursor:pointer;font-weig
 <form id="acceso" hidden><h2>Entra con tu cuenta del Roster</h2><p class="sua">Solo se pide una vez en este móvil.</p>
 <div><label for="a_loc">Local</label><select id="a_loc"><option value="dh">Carls Jr Dos Hermanas</option><option value="jz">Carls Jr Jerez</option><option value="ibz">Las Adelitas Ibiza</option><option value="pri">Las Adelitas Princesa</option><option value="elena">Elena · Las Adelitas</option><option value="jose">José · Dirección</option></select></div>
 <div id="a_tipo_c"><label for="a_tipo">Cuenta</label><select id="a_tipo"><option value="enc">Encargados</option><option value="ger">Gerente</option></select></div>
-<div><label for="a_pw">Clave de conexión (la misma del Roster)</label><input id="a_pw" type="password" autocomplete="current-password"></div>
+<div><label for="a_pw" id="a_pwl">Clave de conexión (la misma del Roster)</label><input id="a_pw" type="password" autocomplete="current-password"></div>
 <button class="pri" type="submit">Entrar</button><p id="a_msg" class="mal" role="alert"></p></form>
 <div id="fallo" role="alert" hidden><p></p><button id="otra">Volver a intentarlo</button></div>
 <ul id="cola" aria-live="polite"></ul><button id="quitar" class="enl" hidden>Quitar estos mensajes</button>
-<div id="vacio"><h2>Qué tiras hacen falta</h2><dl><div><dt>Carl’s Jr., en cada cierre (mediodía y noche)</dt><dd>Caja 1, Caja 2, Auto y kioscos. Pueden ir juntas en una foto si se leen bien. Después se escribe el efectivo real de cada cajón.</dd></div><div><dt>Las Adelitas, mediodía</dt><dd>La tira X, «Informe de ventas»: guarda la venta y los comensales de mediodía.</dd></div><div><dt>Las Adelitas, noche</dt><dd>La tira Z, «Informe de caja global»: guarda la venta y los comensales del día.</dd></div></dl></div>
+<div id="vacio"><h2>Qué tiras hacen falta</h2><dl><div data-m="carls"><dt>Carl’s Jr., en cada cierre (mediodía y noche)</dt><dd>Caja 1, Caja 2, Auto y kioscos. Pueden ir juntas en una foto si se leen bien. Después se escribe el efectivo real de cada cajón.</dd></div><div data-m="adel"><dt>Las Adelitas, mediodía</dt><dd>La tira X, «Informe de ventas»: guarda la venta y los comensales de mediodía.</dd></div><div data-m="adel"><dt>Las Adelitas, noche</dt><dd>La tira Z, «Informe de caja global»: guarda la venta y los comensales del día.</dd></div></dl></div>
 <div id="dias"></div><p id="guardado" role="status"></p></main>
 <script>window.TAM=[5863748, 9457640, 5065332]</script>
 <script src="ocr.js"></script><script src="tiras.js"></script><script src="flujo.js"></script><script src="nube.js"></script><script src="app.js"></script>

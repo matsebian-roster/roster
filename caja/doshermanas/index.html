@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="robots" content="noindex,nofollow">
+<title>Caja Dos Hermanas</title><link rel="manifest" href="manifest.json"><meta name="theme-color" content="#b4122e"><link rel="apple-touch-icon" href="../icono-180.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Caja Dos Hermanas">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Libre+Franklin:wght@400;500;600;700;800&display=swap">
+<style>body{margin:0}:root{color-scheme:light dark;--bg:light-dark(#fff,#1b1012);--ink:light-dark(#221416,#f8eeee);--sua:light-dark(#6d5a5d,#c3abad);--rojo:light-dark(#b4122e,#8e0f25);--lin:light-dark(#e3d5d6,#4a3034);--cam:light-dark(#fbeef0,#2b191c);--amb:light-dark(#8a4b00,#ffbf6b);--bien:light-dark(#12613a,#7fdca6);--mal:light-dark(#a80f28,#ff9aa8)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
+body{background:var(--bg);color:var(--ink);font:16px/1.5 "Libre Franklin",-apple-system,Roboto,"Segoe UI",sans-serif;overflow-x:clip;font-variant-numeric:tabular-nums}
+.band{padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}.band>*{max-width:720px;margin-inline:auto}
+.cab{background:var(--rojo);color:#fff;margin-top:calc(-1*env(safe-area-inset-top,0px));padding-top:calc(env(safe-area-inset-top,0px) + 24px);padding-bottom:22px}
+h1{font-size:34px;line-height:1.05;font-weight:800;margin-block:0 6px}.cab p{margin-block:0 16px}
+h2,h3,p{margin:0}h2{font-size:22px;line-height:1.15;font-weight:800}h3{font-size:18px;font-weight:700}h3 em{font-style:normal;font-size:14px;color:var(--bien)}
+.fila{display:flex;flex-wrap:wrap;gap:10px}.fila>*{flex:1 1 150px}
+button,.bot{font:inherit;font-weight:700;min-height:48px;padding:10px 16px;border-radius:10px;border:1.5px solid var(--lin);background:transparent;color:var(--ink);cursor:pointer;display:flex;align-items:center;justify-content:center;text-align:center}
+.cab .bot{border-color:#fff;color:#fff;min-height:56px}.cab .bot.uno{background:#fff;color:#8e0f25}.bot input{position:absolute;opacity:0;width:1px;height:1px}
+.bot:focus-within,button:focus-visible,input:focus-visible,textarea:focus-visible,summary:focus-visible{outline:3px solid light-dark(#e58a00,#ffbf6b);outline-offset:2px}
+.pri{background:var(--rojo);border-color:var(--rojo);color:#fff}.pri:disabled{background:var(--cam);border-color:var(--lin);color:var(--sua);cursor:default}
+.enl{border:0;min-height:44px;padding:6px 8px;font-size:14px;text-decoration:underline;display:inline-flex;color:var(--ink)}
+#estado{margin-top:14px;font-size:14px}.barra{height:6px;border-radius:3px;background:var(--lin);overflow:hidden;margin-top:6px}.cab .barra{background:#ffffff40}.barra i{display:block;height:100%;width:0;background:var(--rojo)}.cab .barra i{background:#fff}
+.prueba{background:var(--cam);padding-block:10px;font-size:14px}
+main{padding-block:20px 48px}
+#cola{list-style:none;padding:0;margin-block:0}#cola li{padding:12px 0;border-bottom:1px solid var(--lin);display:grid;gap:8px;font-size:15px}
+.bien::before{content:"✓ ";color:var(--bien);font-weight:800}.mal{color:var(--mal);font-weight:600}.ojo,.pide{color:var(--amb);font-weight:600}
+#quitar{margin-bottom:8px}
+#vacio{padding-block:12px}#vacio dl{margin:14px 0 0;display:grid;gap:14px}#vacio dt{font-weight:700}#vacio dd{margin:0;color:var(--sua)}
+article{border:1.5px solid var(--lin);border-radius:14px;margin-top:20px;overflow:clip}
+article header{padding:16px 16px 12px}article header p{color:var(--sua)}article header p::first-letter{text-transform:uppercase}
+.total{background:var(--rojo);color:#fff;padding:14px 16px 16px}.resto{padding:10px 16px;background:var(--cam);font-size:15px}
+.turno{padding:18px 16px 8px;border-top:1.5px solid var(--lin)}.turno>*+*{margin-top:12px}
+.cifras{display:flex;flex-wrap:wrap;gap:4px 28px}.cifras div{display:grid}.cifras span{font-size:14px;opacity:.85}.cifras b{font-size:34px;line-height:1.1;font-weight:800}.cifras small{font-size:20px;font-weight:700}
+table{width:100%;border-collapse:collapse;font-size:15px}th{text-align:start;font-weight:600}thead th{font-size:13px;color:var(--sua);font-weight:500}td,thead th+th{text-align:end}tr>*{padding:8px 6px;border-bottom:1px solid var(--lin)}tr>*:first-child{padding-inline-start:0}tr>*:last-child{padding-inline-end:0}
+.falta{color:var(--amb);font-weight:600}.sua{color:var(--sua)}.cuadra{color:var(--bien);font-weight:700}.descuadra{color:var(--mal);font-weight:700}
+.efe input{width:100%;max-width:120px;min-height:46px;font:inherit;font-size:17px;font-weight:700;text-align:end;padding:6px 10px;border-radius:8px;border:2px solid var(--rojo);background:var(--bg);color:var(--ink)}.efe input.error{border-style:dashed;color:var(--mal)}
+.nota{font-size:15px;font-weight:600}.peq{font-size:13px;color:var(--sua);padding-block:10px}
+summary{min-height:44px;display:flex;align-items:center;cursor:pointer;font-weight:600;text-decoration:underline}.scroll{overflow-x:auto}.hoja{font-size:13px;margin-bottom:12px}.hoja tr>*{padding:7px 4px}.hoja tr>*:first-child{padding-inline-start:0}
+.pie{display:flex;justify-content:space-between}.pie .enl{color:var(--sua);padding-inline:0}.aviso{display:grid;gap:8px;padding-bottom:12px}textarea{font:inherit;width:100%;padding:10px;border-radius:8px;border:1.5px solid var(--lin);background:var(--bg);color:var(--ink)}
+#fallo{display:grid;gap:10px;padding:14px;background:var(--cam);border-radius:10px;margin-bottom:12px}#guardado{font-size:14px;color:var(--sua);margin-top:16px}
+
+#acceso{display:grid;gap:10px;padding:16px;border:1.5px solid var(--lin);border-radius:14px;margin-bottom:16px}#acceso label{font-weight:700;font-size:14px}
+#acceso select,#acceso input,.extra input{font:inherit;font-size:16px;min-height:46px;padding:8px 10px;border-radius:8px;border:1.5px solid var(--lin);background:var(--bg);color:var(--ink);width:100%}
+.quien{font-size:14px;margin-top:10px;opacity:.9}.quien button{display:inline;min-height:0;border:0;padding:0 4px;color:#fff;text-decoration:underline;font-size:14px;font-weight:600;background:none}
+.extra{display:grid;gap:8px}.extra label{font-weight:600}.extra input{max-width:160px;text-align:end;font-weight:700;border:2px solid var(--rojo)}
+.cuadro{border:1.5px solid var(--lin);border-radius:12px;padding:12px;margin-top:8px}.cuadro h4{margin:12px 0 6px;font-size:15px}.cuadro h4:first-child{margin-top:0}
+.cuadro .cab2{font-size:13px;font-weight:700;letter-spacing:.02em;color:var(--sua)}
+.cuadro .t4 th,.cuadro .t4 td{text-align:end}.ok-roster{color:var(--bien);font-weight:700}.roster-mal{color:var(--mal);font-weight:700}
+</style></head><body>
+<header class="cab band"><h1>Cierre de caja</h1><p style="font-weight:700;font-size:20px;margin-bottom:6px">Carl’s Jr. Dos Hermanas</p><p>Haz la foto de las tiras. El local, el día, el turno y la venta salen solos y se guardan en el Roster.</p>
+<div class="fila" id="botones"><label class="bot uno">Hacer foto<input id="hacer" type="file" accept="image/*" capture="environment"></label><label class="bot">Elegir fotos<input id="elegir" type="file" accept="image/*" multiple></label></div>
+<p class="quien" id="quien"></p>
+<div id="estado" role="status" hidden><span></span><div class="barra"><i></i></div></div></header>
+<main class="band">
+<form id="acceso" hidden><h2>Entra con tu cuenta del Roster</h2><p class="sua">Solo se pide una vez en este móvil.</p>
+<div><label for="a_loc">Local</label><select id="a_loc"><option value="dh">Carls Jr Dos Hermanas</option><option value="jz">Carls Jr Jerez</option><option value="ibz">Las Adelitas Ibiza</option><option value="pri">Las Adelitas Princesa</option><option value="elena">Elena · Las Adelitas</option><option value="jose">José · Dirección</option></select></div>
+<div id="a_tipo_c"><label for="a_tipo">Cuenta</label><select id="a_tipo"><option value="enc">Encargados</option><option value="ger">Gerente</option></select></div>
+<div><label for="a_pw" id="a_pwl">Clave de conexión (la misma del Roster)</label><input id="a_pw" type="password" autocomplete="current-password"></div>
+<button class="pri" type="submit">Entrar</button><p id="a_msg" class="mal" role="alert"></p></form>
+<div id="fallo" role="alert" hidden><p></p><button id="otra">Volver a intentarlo</button></div>
+<ul id="cola" aria-live="polite"></ul><button id="quitar" class="enl" hidden>Quitar estos mensajes</button>
+<div id="vacio"><h2>Qué tiras hacen falta</h2><dl><div data-m="carls"><dt>Carl’s Jr., en cada cierre (mediodía y noche)</dt><dd>Caja 1, Caja 2, Auto y kioscos. Pueden ir juntas en una foto si se leen bien. Después se escribe el efectivo real de cada cajón.</dd></div><div data-m="adel"><dt>Las Adelitas, mediodía</dt><dd>La tira X, «Informe de ventas»: guarda la venta y los comensales de mediodía.</dd></div><div data-m="adel"><dt>Las Adelitas, noche</dt><dd>La tira Z, «Informe de caja global»: guarda la venta y los comensales del día.</dd></div></dl></div>
+<div id="dias"></div><p id="guardado" role="status"></p></main>
+<script>window.BASE="../";window.APP={id:"doshermanas",locs:['dh'],m:"carls",nombre:"Carl’s Jr. Dos Hermanas"};window.TAM=[5863748, 9457640, 5065332]</script>
+<script src="../ocr.js"></script><script src="../tiras.js"></script><script src="../flujo.js"></script><script src="../nube.js"></script><script src="../app.js"></script>
+</body></html>

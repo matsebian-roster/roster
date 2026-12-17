@@ -1,4 +1,5 @@
 (function () {
+  const BASE = window.BASE || '', APP = window.APP || null;
   const $ = s => document.querySelector(s), r2 = x => Math.round((x + Number.EPSILON) * 100) / 100;
   const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'})[c]);
   const eur = x => x == null || isNaN(x) ? '—' : (x < 0 ? '−' : '') + Math.abs(r2(x)).toFixed(2).replace('.', ',').replace(/\B(?=(\d{3})+,)/g, '.');
@@ -19,7 +20,7 @@
   let listo = null; const prog = [0, 0, 0], TAM = window.TAM;
   const estado = (t, p) => { $('#estado').hidden = !t; $('#estado span').textContent = t || ''; $('#estado i').style.width = (p || 0) * 100 + '%'; };
   async function trozo(i) {
-    const r = await fetch('lector-' + (i + 1) + '.txt'); if (!r.ok) throw Error('descarga ' + r.status); const rd = r.body.getReader(), T = []; let n = 0;
+    const r = await fetch(BASE + 'lector-' + (i + 1) + '.txt'); if (!r.ok) throw Error('descarga ' + r.status); const rd = r.body.getReader(), T = []; let n = 0;
     for (;;) { const {done, value} = await rd.read(); if (done) break; T.push(value); n += value.length; prog[i] = n; const q = prog.reduce((a, b) => a + b) / TAM.reduce((a, b) => a + b); estado('Preparando el lector (solo la primera vez): ' + Math.min(99, Math.floor(q * 100)) + ' %', q); }
     if (n !== TAM[i]) throw Error('descarga incompleta');
     const t = await new Blob(T).text(), bin = atob(t), u = new Uint8Array(bin.length); for (let k = 0; k < u.length; k++) u[k] = bin.charCodeAt(k);
@@ -27,7 +28,7 @@
   }
   const preparar = () => listo = listo || (async () => {
     if (typeof DecompressionStream === 'undefined' || typeof WebAssembly === 'undefined') { const e = Error('viejo'); e.viejo = 1; throw e; }
-    window.ort = await import('./ort.mjs'); const [det, rec, wasmBin, dic] = await Promise.all([trozo(0), trozo(1), trozo(2), fetch('dic.txt').then(r => r.text())]);
+    window.ort = await import(new URL(BASE + 'ort.mjs', location.href).href); const [det, rec, wasmBin, dic] = await Promise.all([trozo(0), trozo(1), trozo(2), fetch(BASE + 'dic.txt').then(r => r.text())]);
     estado('Arrancando el lector…', 1); await OCR.cargar({wasmBin, det, rec, dic}); estado('');
   })().catch(e => { listo = null; estado(''); $('#fallo').hidden = false; $('#fallo').firstElementChild.textContent = e.viejo ? 'Este móvil es demasiado antiguo para leer las tiras. Hace falta iPhone con iOS 16.4 o Android con Chrome actualizado.' : 'No se ha podido preparar el lector. Comprueba la conexión y vuelve a intentarlo.'; throw e; });
 
@@ -198,11 +199,12 @@
   $('#otra').addEventListener('click', () => { $('#fallo').hidden = true; preparar().then(trabajar, () => {}); });
   window.addEventListener('dragover', e => e.preventDefault()); window.addEventListener('drop', e => { e.preventDefault(); const f = [...(e.dataTransfer ? e.dataTransfer.files : [])].filter(f => /^image\//.test(f.type)); if (f.length) anadir(f); });
   function quien() { const C = NUBE.cuenta(); $('#quien').innerHTML = C ? 'Cuenta: ' + esc(C.nombre) + (C.sinRed ? ' (sin conexión ahora)' : '') + ' <button type="button" id="cambiar">Cambiar</button>' : ''; const b = $('#cambiar'); if (b) b.onclick = () => acceso(); }
-  function acceso(txt) { $('#acceso').hidden = false; $('#botones').hidden = true; $('#a_msg').textContent = txt || ''; const C = NUBE.cuenta(); if (C) { $('#a_loc').value = C.loc; $('#a_tipo').value = C.tipo; } verTipo(); $('#acceso').scrollIntoView({block: 'nearest'}); }
-  const verTipo = () => { $('#a_tipo_c').hidden = ['elena', 'jose'].includes($('#a_loc').value); };
+  function acceso(txt) { $('#acceso').hidden = false; $('#botones').hidden = true; $('#a_msg').textContent = txt || ''; const C = NUBE.cuenta(); if (C && (!APP || APP.locs.includes(C.loc))) { $('#a_loc').value = C.loc; $('#a_tipo').value = C.tipo; } verTipo(); $('#acceso').scrollIntoView({block: 'nearest'}); }
+  const verTipo = () => { $('#a_tipo_c').hidden = !!APP || ['elena', 'jose'].includes($('#a_loc').value); };
+  if (APP) { [...$('#a_loc').options].forEach(o => { if (!APP.locs.includes(o.value)) o.remove(); }); $('#a_loc').parentNode.hidden = APP.locs.length < 2; $('#a_pwl').textContent = 'Clave de conexión del local (la de encargados del Roster)'; document.querySelectorAll('#vacio [data-m]').forEach(e => { e.hidden = e.dataset.m !== APP.m; }); }
   $('#a_loc').addEventListener('change', verTipo);
   $('#acceso').addEventListener('submit', async ev => { ev.preventDefault(); $('#a_msg').textContent = 'Entrando…';
-    try { const C = await NUBE.entrar($('#a_loc').value, ['elena', 'jose'].includes($('#a_loc').value) ? 'enc' : $('#a_tipo').value, $('#a_pw').value); if (!C) { $('#a_msg').textContent = 'Escribe la clave de conexión.'; return; } $('#a_pw').value = ''; $('#acceso').hidden = true; $('#botones').hidden = false; $('#a_msg').textContent = ''; quien(); trabajar(); }
+    try { const C = await NUBE.entrar($('#a_loc').value, APP || ['elena', 'jose'].includes($('#a_loc').value) ? 'enc' : $('#a_tipo').value, $('#a_pw').value); if (!C) { $('#a_msg').textContent = 'Escribe la clave de conexión.'; return; } $('#a_pw').value = ''; $('#acceso').hidden = true; $('#botones').hidden = false; $('#a_msg').textContent = ''; quien(); trabajar(); }
     catch (e) { $('#a_msg').textContent = e.message === 'clave' ? 'La clave no es correcta.' : 'No se ha podido entrar: ' + e.message; } });
   pintar(); preparar().catch(() => {});
   NUBE.iniciar().then(C => { if (C) quien(); else acceso(); }, () => acceso());
