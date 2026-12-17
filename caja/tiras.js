@@ -114,6 +114,9 @@ const a = mayoria(F[i], serie1), b = iu > 0 ? mayoria(F[iu], serie1) : {}, par =
     const pv = F.map(f => f.n.match(/(PRI|IBZ|IBI|IBIZA|PRINCESA)-?TPV/)).find(Boolean); R.loc = pv ? (/^PR/.test(pv[1]) ? 'pri' : 'ibz') : null;
     const fn = F.slice(0, 14).map(f => fechaHora(f.s)).filter(Boolean); const neg = F.slice(0, 14).find(f => /NEGOCIO/.test(f.n)); R.dia = null; const ff = neg && fechaHora(neg.s) ? neg : F.slice(0, 14).find(f => fechaHora(f.s)), mf = ff ? mayoria(ff, fechaHora, x => x.f) : null, f0 = mf && mf.ok && reciente(mf.v.f) && F.filter(f => { const q = fechaHora(f.s); return q && q.f === mf.v.f; }).length > 1 ? mf.v : null;
     if (f0) R.dia = {f: f0.f, turno: z ? 'noche' : 'mediodia'};
+    if (!R.dia) {   // 17-12: si la fecha de negocio no sale clara (Z Ibiza 16-12: «2028» en 3 de 5 lecturas), vale la que se repite en 2 o más líneas de la cabecera (inicio y fin de jornada)
+      const cu = new Map(); F.slice(0, 14).forEach(f => { const q = new Set([f.s, ...f.b.flatMap(b => b.vot || [])].map(fechaHora).filter(x => x && reciente(x.f)).map(x => x.f)); q.forEach(d => cu.set(d, (cu.get(d) || 0) + 1)); });
+      const m = [...cu].sort((a, b) => b[1] - a[1]); if (m.length && m[0][1] >= 2 && (m.length === 1 || m[1][1] < m[0][1])) R.dia = {f: m[0][0], turno: z ? 'noche' : 'mediodia'}; }
     const ic = F.findIndex(f => contiene(f.n, 'COMENSALESPOR', 3)), ig1 = buscar(F, 'IMPUESTOSTOTALES', 4);
     let tot = [], imp = [], base = [];
     const cab = F.slice(0, ic > 0 ? ic : 40);
@@ -123,6 +126,10 @@ const a = mayoria(F[i], serie1), b = iu > 0 ? mayoria(F[iu], serie1) : {}, par =
     if (R.total === undefined) R.err.push('la venta');
     if (ic >= 0) { const o = []; for (let i = ic + 1; i < Math.min(F.length, ic + 12); i++) { const f = F[i]; if (/FAMILIA|DEVOLUC|CANCELA/.test(f.n)) break; if (/COM\.|MEDIA/.test(f.n)) continue; const d = f.d; if (d.length < 2) continue; const e = entero({b: f.b.map(b => ({...b, s: b.s.replace(/\d+[.,]\d\d/g, ' ')}))}); o.push({t: f.s, e, med: d[0], imp: d[1], f}); }
       R.centros = o.map(c => { const ok = c.e.filter(n => n === 0 ? c.med === 0 : c.med > 0 && Math.abs(n / c.med - Math.round(n / c.med)) < .03 + .006 * n / c.med / c.med), uno = c.e.length === 1 && (c.e[0] === 0) === (c.med === 0) ? c.e[0] : undefined; return {...c, n: ok.length ? ok[0] : uno}; });   // 17-12: «Media Com.» no siempre divide justo (Sala 25 · 1,80): si solo hay un número entero en la línea, vale ese
+      // 17-12: lo que falta se saca de la propia tira: venta − Glovo/Uber/Just Eat = Σ comensales × «Imp./Com.» (X Ibiza 16-12: 3×7,82 + 6×18,39 = 133,80)
+      if (R.total !== undefined) { const ic2 = ic > 0 ? ic : F.length, del = F.slice(0, ic2).filter(f => /^(GLOVO|UBER|JUSTEAT)/.test(f.n) && f.d.length).reduce((a, f) => a + f.d[f.d.length - 1], 0), obj = R.total - del, fal = R.centros.filter(c => c.n === undefined);
+        if (fal.length === 1 && fal[0].imp > 0) { const k = R.centros.filter(c => c.n !== undefined).reduce((a, c) => a + c.n * c.imp, 0), x = Math.round((obj - k) / fal[0].imp); if (x >= 0 && Math.abs(obj - k - x * fal[0].imp) <= .02 + .005 * x) fal[0].n = x; }
+        else if (fal.length > 1 && fal.every(c => c.imp > 0)) { const B = fal.map(c => c.imp), k = R.centros.filter(c => c.n !== undefined).reduce((a, c) => a + c.n * c.imp, 0), sol = [], prueba = (i, resto, acc) => { if (sol.length > 1) return; if (i === B.length - 1) { const x = Math.round(resto / B[i]), nt = acc.reduce((a, b) => a + b, 0) + x; if (x >= 0 && Math.abs(resto - x * B[i]) <= .02 + .005 * nt) sol.push(acc.concat(x)); return; } for (let n = 0; n * B[i] <= resto + .05 && n < 400; n++) prueba(i + 1, resto - n * B[i], acc.concat(n)); }; prueba(0, obj - k, []); if (sol.length === 1) fal.forEach((c, i) => { c.n = sol[0][i]; }); } }
       if (o.length && R.centros.every(c => c.n !== undefined)) R.com = R.centros.reduce((a, c) => a + c.n, 0); else R.err.push('los comensales'); } else R.err.push('los comensales');
     if (!R.dia) R.err.push('la fecha'); return R;
   }
