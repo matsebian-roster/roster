@@ -17,8 +17,9 @@
     if (s && s.exp - 60 > now && !pw) return s.tok;
     const guarda = j => { ls.s(k, JSON.stringify({tok: j.access_token, ref: j.refresh_token, exp: now + (j.expires_in || 3600)})); return j.access_token; };
     if (s && s.ref && !pw) { try { const r0 = await api('/auth/v1/token?grant_type=refresh_token', {method: 'POST', body: JSON.stringify({refresh_token: s.ref})}); if (r0.ok) return guarda(await r0.json()); } catch (e) {} }
-    const p = pw || ls.g('sbpw|' + em); if (!p) return null;
-    const r = await api('/auth/v1/token?grant_type=password', {method: 'POST', body: JSON.stringify({email: em, password: p})});
+    let p = pw || ls.g('sbpw|' + em); if (!p) return null; p = String(p).trim();
+    let r = await api('/auth/v1/token?grant_type=password', {method: 'POST', body: JSON.stringify({email: em, password: p})});
+    if (!r.ok && (r.status === 400 || r.status === 401) && p !== p.toLowerCase()) { p = p.toLowerCase(); r = await api('/auth/v1/token?grant_type=password', {method: 'POST', body: JSON.stringify({email: em, password: p})}); }   // el móvil pone la primera letra en mayúscula
     if (r.ok) { ls.s('sbpw|' + em, p); return guarda(await r.json()); }
     if (r.status === 400 || r.status === 401) { ls.d('sbpw|' + em); throw Error('clave'); }
     throw Error('la nube respondió ' + r.status);
