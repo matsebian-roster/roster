@@ -14,7 +14,7 @@ button:disabled{opacity:.6}#msg{margin-top:12px;font-size:14px;min-height:20px;c
 <div class="c" id="c"><h1>Roster Matsebian</h1><p id="sub">Abriendo…</p>
 <form id="f" style="display:none" autocomplete="on">
 <div id="sel"><label for="loc">Local</label><select id="loc"></select>
-<label for="tipo">Cuenta</label><select id="tipo"><option value="enc">Encargados</option><option value="ger">Gerente</option></select></div>
+<label for="tipo" style="display:none">Cuenta</label><select id="tipo" style="display:none"><option value="enc">Encargados</option><option value="ger">Gerente</option></select></div>
 <p id="otrol" style="display:none;margin:10px 0 0;text-align:center"><a href="#" id="otro" style="color:#b91c1c;font-size:14px">Entrar a un local</a></p>
 <div id="kw"><label for="pw">Contraseña</label><input id="pw" type="password" autocomplete="current-password" autocapitalize="none" autocorrect="off" spellcheck="false"></div>
 <button id="go" type="submit">Abrir el Roster</button></form>
@@ -29,6 +29,7 @@ button:disabled{opacity:.6}#msg{margin-top:12px;font-size:14px;min-height:20px;c
   var msg = function (t, e) { $('msg').textContent = t || ''; $('msg').className = e ? 'e' : ''; };
   $('loc').innerHTML = LOCS.map(function (l) { return '<option value="' + l[0] + '">' + l[1] + '</option>'; }).join('');
   var hh = (location.hash || '').slice(1), pre = /^((dh|jz|ibz|pri)(-(enc|ger))?|elena|jose|vero)$/.test(hh) ? hh.replace('-', '|') : '';   // enlaces por local: .../roster/#dh  #dh-ger  #jz  #ibz  #pri  #elena  #jose
+  if (pre && pre.indexOf('|') < 0) { var la0 = (function () { try { return localStorage.getItem('ldacc') || ''; } catch (e) { return ''; } })(); if (la0.split('|')[0] === pre) pre = la0; }   // un solo enlace por local: entra con la cuenta que ya tenía este equipo
   var tmp = function () { try { return sessionStorage.getItem('ldtemp'); } catch (e) { return null; } };
   var email = function (l, t) { return l === 'elena' || l === 'jose' || l === 'vero' ? l + '@matsebian-roster.com' : l + '-' + t + '@matsebian-roster.com'; };
   function api(path, o, tok) {
@@ -83,15 +84,17 @@ button:disabled{opacity:.6}#msg{margin-top:12px;font-size:14px;min-height:20px;c
   }
   function form(txt) {
     var u = (tmp() || pre || ls.g('ldacc') || '').split('|'); if (u[0]) { $('loc').value = u[0]; $('tipo').value = u[1] || 'enc'; }
-    var ver = function () { $('tipo').parentNode; $('tipo').previousElementSibling.style.display = $('tipo').style.display = ($('loc').value === 'elena' || $('loc').value === 'jose' || $('loc').value === 'vero') ? 'none' : ''; $('kw').style.display = ls.g('sbpw|' + email($('loc').value, $('tipo').value)) ? 'none' : 'block'; };
+    var ver = function () { var la = (ls.g('ldacc') || '').split('|'); $('tipo').value = la[0] === $('loc').value && la[1] ? la[1] : 'enc'; $('kw').style.display = ls.g('sbpw|' + email($('loc').value, $('tipo').value)) ? 'none' : 'block'; };
     $('loc').onchange = $('tipo').onchange = ver;
     if (u[0] === 'jose' || u[0] === 'vero') { $('loc').value = u[0]; $('sel').style.display = 'none'; $('otrol').style.display = 'block'; }   // de primeras entra en la app de dirección; los locales, con el enlace de abajo
     $('otro').onclick = function (e) { e.preventDefault(); $('sel').style.display = ''; $('otrol').style.display = 'none'; $('loc').value = 'dh'; ver(); };
     ver();
-    $('sub').textContent = 'Elige tu local y tu cuenta.'; $('f').style.display = 'block'; msg(txt, !!txt);
+    $('sub').textContent = 'Elige tu local y escribe tu contraseña.'; $('f').style.display = 'block'; msg(txt, !!txt);
     $('f').onsubmit = async function (ev) {
       ev.preventDefault(); $('go').disabled = true;
-      try { if (!(await abrir($('loc').value, $('tipo').value, $('pw').value))) { msg('Escribe la contraseña.', true); $('kw').style.display = 'block'; } }
+      var l0 = $('loc').value, pw0 = $('pw').value, local = !/^(elena|jose|vero)$/.test(l0);
+      try { var ok; if (local && pw0) { try { ok = await abrir(l0, 'enc', pw0); } catch (e1) { if (e1.message !== 'clave') throw e1; ok = await abrir(l0, 'ger', pw0); } } else ok = await abrir(l0, $('tipo').value, pw0);   // la contraseña dice si es encargado o gerente
+        if (!ok) { msg('Escribe la contraseña.', true); $('kw').style.display = 'block'; } }
       catch (e) { msg(e.message === 'clave' || e.message === 'sesion' ? 'La contraseña no es correcta.' : 'No se ha podido abrir: ' + e.message, true); $('kw').style.display = 'block'; }
       if ($('go')) $('go').disabled = false;
     };
