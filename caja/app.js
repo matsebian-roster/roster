@@ -201,11 +201,11 @@
   function quien() { const C = NUBE.cuenta(); $('#quien').innerHTML = C ? 'Cuenta: ' + esc(C.nombre) + (C.sinRed ? ' (sin conexión ahora)' : '') + ' <button type="button" id="cambiar">Cambiar</button>' : ''; const b = $('#cambiar'); if (b) b.onclick = () => acceso(); }
   function acceso(txt) { $('#acceso').hidden = false; $('#botones').hidden = true; $('#a_msg').textContent = txt || ''; const C = NUBE.cuenta(); if (C && (!APP || APP.locs.includes(C.loc))) { $('#a_loc').value = C.loc; $('#a_tipo').value = C.tipo; } verTipo(); $('#acceso').scrollIntoView({block: 'nearest'}); }
   const verTipo = () => { $('#a_tipo_c').hidden = !!APP || ['elena', 'jose'].includes($('#a_loc').value); };
-  if (APP) { [...$('#a_loc').options].forEach(o => { if (!APP.locs.includes(o.value)) o.remove(); }); $('#a_loc').parentNode.hidden = APP.locs.length < 2; $('#a_pwl').textContent = 'Clave de conexión del local (la de encargados del Roster)'; document.querySelectorAll('#vacio [data-m]').forEach(e => { e.hidden = e.dataset.m !== APP.m; }); }
+  if (APP) { [...$('#a_loc').options].forEach(o => { if (!APP.locs.includes(o.value)) o.remove(); }); $('#a_loc').parentNode.hidden = APP.locs.length < 2; $('#a_pwl').textContent = 'Contraseña (la de encargados del Roster)'; document.querySelectorAll('#vacio [data-m]').forEach(e => { e.hidden = e.dataset.m !== APP.m; }); }
   $('#a_loc').addEventListener('change', verTipo);
   $('#acceso').addEventListener('submit', async ev => { ev.preventDefault(); $('#a_msg').textContent = 'Entrando…';
-    try { const C = await NUBE.entrar($('#a_loc').value, APP || ['elena', 'jose'].includes($('#a_loc').value) ? 'enc' : $('#a_tipo').value, $('#a_pw').value); if (!C) { $('#a_msg').textContent = 'Escribe la clave de conexión.'; return; } $('#a_pw').value = ''; $('#acceso').hidden = true; $('#botones').hidden = false; $('#a_msg').textContent = ''; quien(); trabajar(); }
-    catch (e) { $('#a_msg').textContent = e.message === 'clave' ? 'La clave no es correcta.' : 'No se ha podido entrar: ' + e.message; } });
+    try { const C = await NUBE.entrar($('#a_loc').value, APP || ['elena', 'jose'].includes($('#a_loc').value) ? 'enc' : $('#a_tipo').value, $('#a_pw').value); if (!C) { $('#a_msg').textContent = 'Escribe la contraseña.'; return; } $('#a_pw').value = ''; $('#acceso').hidden = true; $('#botones').hidden = false; $('#a_msg').textContent = ''; quien(); trabajar(); }
+    catch (e) { $('#a_msg').textContent = e.message === 'clave' ? 'La contraseña no es correcta.' : 'No se ha podido entrar: ' + e.message; } });
   pintar(); preparar().catch(() => {});
   NUBE.iniciar().then(C => { if (C) quien(); else acceso(); }, () => acceso());
 })();

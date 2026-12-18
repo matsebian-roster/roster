@@ -16,7 +16,7 @@ button:disabled{opacity:.6}#msg{margin-top:12px;font-size:14px;min-height:20px;c
 <div id="sel"><label for="loc">Local</label><select id="loc"></select>
 <label for="tipo">Cuenta</label><select id="tipo"><option value="enc">Encargados</option><option value="ger">Gerente</option></select></div>
 <p id="otrol" style="display:none;margin:10px 0 0;text-align:center"><a href="#" id="otro" style="color:#b91c1c;font-size:14px">Entrar a un local</a></p>
-<div id="kw"><label for="pw">Clave de conexión (la da dirección; solo se pide una vez en este equipo)</label><input id="pw" type="password" autocomplete="current-password"></div>
+<div id="kw"><label for="pw">Contraseña</label><input id="pw" type="password" autocomplete="current-password" autocapitalize="none" autocorrect="off" spellcheck="false"></div>
 <button id="go" type="submit">Abrir el Roster</button></form>
 <div id="msg"></div></div>
 <script>
@@ -42,7 +42,8 @@ button:disabled{opacity:.6}#msg{margin-top:12px;font-size:14px;min-height:20px;c
     var guarda = function (j) { ls.s(k, JSON.stringify({ tok: j.access_token, ref: j.refresh_token, exp: now + (j.expires_in || 3600) })); return j.access_token; };
     if (s && s.ref) { try { var r0 = await api('/auth/v1/token?grant_type=refresh_token', { method: 'POST', body: JSON.stringify({ refresh_token: s.ref }) }); if (r0.ok) return guarda(await r0.json()); } catch (e) { } }
     var p = pw || ls.g('sbpw|' + em); if (!p) return null;
-    var r = await api('/auth/v1/token?grant_type=password', { method: 'POST', body: JSON.stringify({ email: em, password: p }) });
+    p = String(p).trim(); var r = await api('/auth/v1/token?grant_type=password', { method: 'POST', body: JSON.stringify({ email: em, password: p }) });
+    if (!r.ok && (r.status === 400 || r.status === 401) && p !== p.toLowerCase()) { p = p.toLowerCase(); r = await api('/auth/v1/token?grant_type=password', { method: 'POST', body: JSON.stringify({ email: em, password: p }) }); }   // el móvil pone la primera letra en mayúscula
     if (r.ok) { ls.s('sbpw|' + em, p); return guarda(await r.json()); }
     if (r.status === 400 || r.status === 401) { ls.d('sbpw|' + em); throw new Error('clave'); }
     throw new Error('la nube respondió ' + r.status);
@@ -90,14 +91,14 @@ button:disabled{opacity:.6}#msg{margin-top:12px;font-size:14px;min-height:20px;c
     $('sub').textContent = 'Elige tu local y tu cuenta.'; $('f').style.display = 'block'; msg(txt, !!txt);
     $('f').onsubmit = async function (ev) {
       ev.preventDefault(); $('go').disabled = true;
-      try { if (!(await abrir($('loc').value, $('tipo').value, $('pw').value))) { msg('Escribe la clave de conexión.', true); $('kw').style.display = 'block'; } }
-      catch (e) { msg(e.message === 'clave' || e.message === 'sesion' ? 'La clave de conexión no es correcta.' : 'No se ha podido abrir: ' + e.message, true); $('kw').style.display = 'block'; }
+      try { if (!(await abrir($('loc').value, $('tipo').value, $('pw').value))) { msg('Escribe la contraseña.', true); $('kw').style.display = 'block'; } }
+      catch (e) { msg(e.message === 'clave' || e.message === 'sesion' ? 'La contraseña no es correcta.' : 'No se ha podido abrir: ' + e.message, true); $('kw').style.display = 'block'; }
       if ($('go')) $('go').disabled = false;
     };
   }
   var u = (tmp() || pre || ls.g('ldacc') || '').split('|');
   if (u[0] && location.hash !== '#cambiar') {
-    abrir(u[0], u[1] || 'enc', null).then(function (ok) { if (!ok) form(); }, function (e) { if (e.message === 'sesion') { ls.d('sbses|' + email(u[0], u[1] || 'enc')); } form(e.message === 'clave' || e.message === 'sesion' ? 'Hay que volver a escribir la clave de conexión.' : 'Sin conexión con la nube (' + e.message + '). Comprueba internet y recarga la página.'); });
+    abrir(u[0], u[1] || 'enc', null).then(function (ok) { if (!ok) form(); }, function (e) { if (e.message === 'sesion') { ls.d('sbses|' + email(u[0], u[1] || 'enc')); } form(e.message === 'clave' || e.message === 'sesion' ? 'Vuelve a escribir la contraseña.' : 'Sin conexión con la nube (' + e.message + '). Comprueba internet y recarga la página.'); });
   } else form();
 })();
 </script></body></html>
