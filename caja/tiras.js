@@ -18,7 +18,7 @@
   function separar(L) {
     L.forEach(b => { b.n = plano(b.s); b.x0 = b.cx - b.w / 2 * Math.cos(b.t); b.x1 = b.cx + b.w / 2 * Math.cos(b.t); });
     const T = [];
-    for (const b of L) { const a = ANC.find(([, f]) => f(b.n)); if (a) T.push({tipo: a[0], a: a[0] === 'kio' ? {...b, w: Math.max(b.w, b.h * 11.5)} : b, L: []}); }
+    for (const b of L) { const a = ANC.find(([, f]) => f(b.n)); if (a) T.push({tipo: a[0], a: a[0] === 'kio' ? {...b, w: Math.max(b.w, b.h * 11.5)} : b, L: [], arriba: /^BBV/.test(b.n)}); }
     for (const t of T) {
       const cand = L.filter(b => b.cy > t.a.cy - t.a.h && Math.abs(b.cx - t.a.cx) < t.a.w * 1.3), an = cand.filter(b => b.w > b.h * 4 && b.w > t.a.h * 4).map(b => b.t).sort((a, b) => a - b);
       t.ang = an.length ? an[an.length >> 1] : t.a.t;
@@ -26,9 +26,10 @@
       if (pts.length > 2) { let mejor = null;   // recta del borde izquierdo (la que más etiquetas toca)
         for (let i = 0; i < pts.length; i++) for (let j = i + 1; j < pts.length; j++) { if (Math.abs(pts[j][0] - pts[i][0]) < t.a.h * 2) continue; const m = (pts[j][1] - pts[i][1]) / (pts[j][0] - pts[i][0]); if (Math.abs(m) > .5) continue; const c = pts[i][1] - m * pts[i][0]; const n = pts.filter(p => Math.abs(m * p[0] + c - p[1]) < t.a.h * .6).length; if (!mejor || n > mejor.n) mejor = {m, c, n}; }
         if (mejor) t.izq = y => mejor.m * y + mejor.c; }
-      if (!t.izq) { const m = -Math.tan(t.ang), d = {tpv: .62, kio: .85, adx: .95, adz: .8, pro: .6, otro: .9}[t.tipo]; t.izq = y => t.a.cx - t.a.w * d + m * (y - t.a.cy); }
+      if (!t.izq) { const m = -Math.tan(t.ang), d = {tpv: .62, kio: .85, adx: .95, adz: .8, pro: .6, otro: .9}[t.tipo] * (t.arriba ? .67 : 1); t.izq = y => t.a.cx - t.a.w * d + m * (y - t.a.cy); }
     }
-    for (const b of L) { if (b.h > b.w * 1.3) continue; let m = null, d = 1e9; for (const t of T) { if (b.cy < t.a.cy - t.a.h * 6) continue; const z = b.x0 - t.izq(b.cy); if (z > -t.a.h * 1.1 && z < d && z < t.a.w * ({tpv: 1.36, kio: 1.85, pro: 2}[t.tipo] || 9)) { d = z; m = t; } } if (m) m.L.push(b); }
+    for (const b of L) { if (b.h > b.w * 1.3) continue; let m = null, d = 1e9; for (const t of T) { if (b.cy < t.a.cy - t.a.h * 6 || t.arriba && b.cy < t.a.cy - t.a.h) continue;   // 19-12: el tique del datáfono (BBVA) empieza en su logo: no se queda lo que hay encima (Z Princesa 18-12: se llevaba la columna de importes)
+       const z = b.x0 - t.izq(b.cy); if (z > -t.a.h * 1.1 && z < d && z < t.a.w * ({tpv: 1.36, kio: 1.85, pro: 2}[t.tipo] || 9)) { d = z; m = t; } } if (m) m.L.push(b); }
     for (const t of T) { const c = Math.cos(t.ang), s = Math.sin(t.ang); t.L.forEach(b => { b.v = -b.cx * s + b.cy * c; b.u = b.cx * c + b.cy * s; }); t.L.sort((a, b) => a.v - b.v);
       t.F = []; for (const b of t.L) { const f = t.F[t.F.length - 1]; if (f && Math.abs(b.v - f.v) < Math.min(b.h, f.h) * .5) { f.b.push(b); f.v = f.b.reduce((a, q) => a + q.v * q.w, 0) / f.b.reduce((a, q) => a + q.w, 0); f.h = Math.max(f.h, b.h); } else t.F.push({v: b.v, h: b.h, b: [b]}); }
       t.F.forEach(f => { f.b.sort((a, b) => a.u - b.u); f.s = f.b.map(b => b.s + (b.alt ? '' : '')).join(' '); f.n = plano(f.s); f.d = f.b.flatMap(b => dinero(b.s)); }); }
