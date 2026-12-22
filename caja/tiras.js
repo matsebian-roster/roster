@@ -11,7 +11,7 @@
   const diaAntes = f => { const d = new Date(f + 'T12:00:00Z'); d.setUTCDate(d.getUTCDate() - 1); return d.toISOString().slice(0, 10); };
 
   // ---------- separar las tiras de una foto
-  const ANC = [['tpv', s => /ERM[I1L]NAL.?\d/.test(s) || contiene(s, 'TERMINAL:', 1) && /\d{2,3}-?\d\d/.test(s)], ['kio', s => contiene(s, 'CIERREDECAJA', 2)], ['adx', s => contiene(s, 'INFORMEDEVENTAS', 3)], ['adz', s => contiene(s, 'INFORMEDECAJAGLOBAL', 4)],
+  const ANC = [['tpv', s => /ERM[I1L]NAL.?\d/.test(s) || contiene(s, 'TERMINAL:', 1) && /\d{2,3}-?\d\d/.test(s)], ['kio', s => contiene(s, 'CIERREDECAJA', 2)], ['adx', s => contiene(s, 'INFORMEDEVENTAS', 3)], ['adz', s => contiene(s, 'INFORMEDECAJAGLOBAL', 4) || /INF[A-Z]{0,4}DECAJAG/.test(s) || contiene(s, 'CAJAGLOBAL', 2)],
     ['pro', s => lev(s, 'PROSEGUR') <= 2], ['otro', s => contiene(s, 'FACTURASIMPLIFICADA', 3)], ['otro', s => s === 'BBVA' || s === 'BBVN']];
   const IZQ = {tpv: ['CALCULADO', 'CONTADO', 'APERTURA', 'FALTAN', 'SOBRAN', 'CLIENTES', 'FACTURAS', 'REIMPRESIONES', 'FORMACOBRO', 'EFECTIVO', 'TARJETA', 'GLOVOTARJ', 'UBEREATS', 'DETALLES'],
     kio: ['KIOSCO:', 'N.CIERRE', 'MAQUINA', 'FRAS.ANUL', 'PRIMERAFAC', 'ULTIMAFAC', '%IVA', 'TOTALKIOSCOS'], pro: ['DEPOSITO', 'NOMBRE:', 'DENOMINA', 'TOTAL', 'BILLETES', 'GRACIAS', 'USUARIO:', 'ORGANIZACION', 'DISPOSITIVO'], adx: [], adz: [], otro: []};
@@ -112,7 +112,7 @@ const a = mayoria(F[i], serie1), b = iu > 0 ? mayoria(F[iu], serie1) : {}, par =
   }
   function adel(t) {   // X de mediodía («Informe de ventas») y Z de cierre («Informe de caja global»)
     const F = t.F, R = {tipo: t.tipo, err: [], avi: []}, txt = F.map(f => f.n), z = t.tipo === 'adz';
-    const pv = F.map(f => f.n.match(/(PRI|IBZ|IBI|IBIZA|PRINCESA)-?TPV/)).find(Boolean); R.loc = pv ? (/^PR/.test(pv[1]) ? 'pri' : 'ibz') : null;
+    const pv = F.map(f => f.n.match(/(PR[I1L]|IBZ|[I1L][B8][I1L]|IBIZA|PRINCESA)-?[T1I]PV/)).find(Boolean); R.loc = pv ? (/^PR/.test(pv[1]) ? 'pri' : 'ibz') : null;
     const fn = F.slice(0, 14).map(f => fechaHora(f.s)).filter(Boolean); const neg = F.slice(0, 14).find(f => /NEGOCIO/.test(f.n)); R.dia = null; const ff = neg && fechaHora(neg.s) ? neg : F.slice(0, 14).find(f => fechaHora(f.s)), mf = ff ? mayoria(ff, fechaHora, x => x.f) : null, f0 = mf && mf.ok && reciente(mf.v.f) && F.filter(f => { const q = fechaHora(f.s); return q && q.f === mf.v.f; }).length > 1 ? mf.v : null;
     if (f0) R.dia = {f: f0.f, turno: z ? 'noche' : 'mediodia'};
     if (!R.dia) {   // 17-12: si la fecha de negocio no sale clara (Z Ibiza 16-12: «2028» en 3 de 5 lecturas), vale la que se repite en 2 o más líneas de la cabecera (inicio y fin de jornada)
