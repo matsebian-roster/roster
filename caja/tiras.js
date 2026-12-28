@@ -6,19 +6,23 @@
   const lev = (a, b) => { const d = Array.from({length: b.length + 1}, (_, i) => i); for (let i = 1; i <= a.length; i++) { let p = d[0]; d[0] = i; for (let j = 1; j <= b.length; j++) { const t = d[j]; d[j] = Math.min(d[j] + 1, d[j - 1] + 1, p + (a[i - 1] === b[j - 1] ? 0 : 1)); p = t; } } return d[b.length]; };
   const empieza = (s, e, tol = 1) => { const a = s.slice(0, e.length); return a.length >= e.length - tol && lev(a, e) <= tol; };
   const contiene = (s, e, tol = 1) => { for (let i = 0; i + e.length - tol <= s.length; i++) if (lev(s.substr(i, e.length), e) <= tol) return true; return false; };
-  const dinero = s => { const o = []; const t = s.replace(/：/g, ':').replace(/，/g, ',').replace(/(\d)\s*([.,])\s*(\d{2})(?!\d)/g, '$1$2$3'); const re = /(\d{1,3}(?:\.\d{3})+(?=,)|\d+)[.,](\d{2})(?!\/)/g; let m; while ((m = re.exec(t))) o.push(+(m[1].replace(/\./g, '') + '.' + m[2])); return o; };
+  const dinero = s => { const o = []; const t = s.replace(/：/g, ':').replace(/，/g, ',').replace(/(\d)\s*([.,])\s*(\d{2})(?!\d)/g, '$1$2$3'); const re = /(\d{1,3}(?:\.\d{3})+(?=[.,]\d\d(?!\d))|\d+)[.,](\d{2})(?!\/)/g; let m; while ((m = re.exec(t))) o.push(+(m[1].replace(/\./g, '') + '.' + m[2])); return o; };
   const fechaHora = s => { const m = s.replace(/\s/g, '').replace(/：/g, ':').match(/([0-3]?\d)\/([01]\d)\/(20\d\d)(?:,?(?:HORA:)?([0-2]\d)[:.]?([0-5]\d))?/i); return m ? {f: `${m[3]}-${m[2]}-${m[1].padStart(2, '0')}`, h: m[4] ? +m[4] + +m[5] / 60 : null, hora: m[4] ? m[4] + ':' + m[5] : ''} : null; };
   const diaAntes = f => { const d = new Date(f + 'T12:00:00Z'); d.setUTCDate(d.getUTCDate() - 1); return d.toISOString().slice(0, 10); };
 
   // ---------- separar las tiras de una foto
-  const ANC = [['tpv', s => /ERM[I1L]NAL.?\d/.test(s) || contiene(s, 'TERMINAL:', 1) && /\d{2,3}-?\d\d/.test(s)], ['kio', s => contiene(s, 'CIERREDECAJA', 2)], ['adx', s => contiene(s, 'INFORMEDEVENTAS', 3)], ['adz', s => contiene(s, 'INFORMEDECAJAGLOBAL', 4) || /INF[A-Z]{0,4}DECAJAG/.test(s) || contiene(s, 'CAJAGLOBAL', 2)],
+  const ANC = [['tpv', s => /ERM[I1L]NAL.?\d/.test(s) || contiene(s, 'TERMINAL:', 1) && /\d{2,3}-?\d\d/.test(s)], ['kio', s => contiene(s, 'CIERREDECAJA', 2)], ['adx', s => contiene(s, 'INFORMEDEVENTAS', 3) || /^.?IN[A-Z]{2,6}DEVENTAS/.test(s)], ['adz', s => contiene(s, 'INFORMEDECAJAGLOBAL', 4) || /INF[A-Z]{0,4}DECAJAG/.test(s) || contiene(s, 'CAJAGLOBAL', 2)],
     ['pro', s => lev(s, 'PROSEGUR') <= 2], ['otro', s => contiene(s, 'FACTURASIMPLIFICADA', 3)], ['otro', s => s === 'BBVA' || s === 'BBVN']];
   const IZQ = {tpv: ['CALCULADO', 'CONTADO', 'APERTURA', 'FALTAN', 'SOBRAN', 'CLIENTES', 'FACTURAS', 'REIMPRESIONES', 'FORMACOBRO', 'EFECTIVO', 'TARJETA', 'GLOVOTARJ', 'UBEREATS', 'DETALLES'],
-    kio: ['KIOSCO:', 'N.CIERRE', 'MAQUINA', 'FRAS.ANUL', 'PRIMERAFAC', 'ULTIMAFAC', '%IVA', 'TOTALKIOSCOS'], pro: ['DEPOSITO', 'NOMBRE:', 'DENOMINA', 'TOTAL', 'BILLETES', 'GRACIAS', 'USUARIO:', 'ORGANIZACION', 'DISPOSITIVO'], adx: [], adz: [], otro: []};
+    kio: ['KIOSCO:', 'N.CIERRE', 'MAQUINA', 'FRAS.ANUL', 'PRIMERAFAC', 'ULTIMAFAC', '%IVA', 'TOTALKIOSCOS'], pro: ['DEPOSITO', 'NOMBRE:', 'DENOMINA', 'TOTAL', 'BILLETES', 'GRACIAS', 'USUARIO:', 'ORGANIZACION', 'DISPOSITIVO'], otro: [],
+    adx: ['APERTURA', 'MOVIMIENTOS', 'COBROS', 'AGORAPAY', 'EFECTIVO', 'TARJETA', 'COMENSALES', 'DEVOLUCIONES', 'CANCELACIONES', 'OPERACIONES', 'IMPRESION'],
+    adz: ['PUNTODE', 'FECHADE', 'INICIODE', 'USUARIO', 'SALDO', 'COBROS', 'AGORAPAY', 'EFECTIVO', 'TARJETA', 'TOTALFACTURAS', 'IMPUESTOS', 'PROPINAS', 'TOTALALBARANES', 'COMENSALES', 'BEBIDAS', 'DEVOLUCIONES', 'PRODUCTO']};
   function separar(L) {
     L.forEach(b => { b.n = plano(b.s); b.x0 = b.cx - b.w / 2 * Math.cos(b.t); b.x1 = b.cx + b.w / 2 * Math.cos(b.t); });
     const T = [];
     for (const b of L) { const a = ANC.find(([, f]) => f(b.n)); if (a) T.push({tipo: a[0], a: a[0] === 'kio' ? {...b, w: Math.max(b.w, b.h * 11.5)} : b, L: [], arriba: /^BBV/.test(b.n)}); }
+    // 28-12: el título («Informe de caja global» / «Informe de ventas») a veces no se lee: vale la línea de la empresa, que va justo debajo
+    if (!T.some(t => t.tipo === 'adx' || t.tipo === 'adz')) { const b = L.find(b => contiene(b.n, 'SABORESADELITAS', 3)); if (b) { const tipo = L.some(q => contiene(q.n, 'PUNTODEVENTA', 3) || contiene(q.n, 'SALDOINICIAL', 3)) ? 'adz' : L.some(q => contiene(q.n, 'MOVIMIENTOSDECAJA', 4)) ? 'adx' : null; if (tipo) T.push({tipo, a: {...b, w: b.w * 1.6}, L: [], arriba: false}); } }
     for (const t of T) {
       const cand = L.filter(b => b.cy > t.a.cy - t.a.h && Math.abs(b.cx - t.a.cx) < t.a.w * 1.3), an = cand.filter(b => b.w > b.h * 4 && b.w > t.a.h * 4).map(b => b.t).sort((a, b) => a - b);
       t.ang = an.length ? an[an.length >> 1] : t.a.t;
@@ -29,8 +33,15 @@
       if (!t.izq) { const m = -Math.tan(t.ang), d = {tpv: .62, kio: .85, adx: .95, adz: .8, pro: .6, otro: .9}[t.tipo] * (t.arriba ? .67 : 1); t.izq = y => t.a.cx - t.a.w * d + m * (y - t.a.cy); }
     }
     for (const b of L) { if (b.h > b.w * 1.3) continue; let m = null, d = 1e9; for (const t of T) { if (b.cy < t.a.cy - t.a.h * 6 || t.arriba && b.cy < t.a.cy - t.a.h) continue;   // 19-12: el tique del datáfono (BBVA) empieza en su logo: no se queda lo que hay encima (Z Princesa 18-12: se llevaba la columna de importes)
-       const z = b.x0 - t.izq(b.cy); if (z > -t.a.h * 1.1 && z < d && z < t.a.w * ({tpv: 1.36, kio: 1.85, pro: 2}[t.tipo] || 9)) { d = z; m = t; } } if (m) m.L.push(b); }
-    for (const t of T) { const c = Math.cos(t.ang), s = Math.sin(t.ang); t.L.forEach(b => { b.v = -b.cx * s + b.cy * c; b.u = b.cx * c + b.cy * s; }); t.L.sort((a, b) => a.v - b.v);
+       const z = b.x0 - t.izq(b.cy); if (z > -t.a.h * 1.1 && z < d && z < t.a.w * ({tpv: 1.36, kio: 1.85, pro: 2, adx: 2.1, adz: 2.1}[t.tipo] || 9)) { d = z; m = t; } } if (m) m.L.push(b); }
+    // 28-12: en las tiras largas de Adelitas el giro cambia de arriba abajo (foto en perspectiva): con un solo giro cada etiqueta se emparejaba con el importe de la fila de al lado
+    for (const t of T) if ((t.tipo === 'adx' || t.tipo === 'adz') && t.L.length > 20) { const w = t.L.filter(b => b.w > b.h * 5), med = q => q.sort((a, b) => a - b)[q.length >> 1]; if (w.length < 8) continue;
+      const pend = []; for (let i = 0; i < w.length; i++) for (let j = i + 1; j < w.length; j++) if (Math.abs(w[j].cy - w[i].cy) > t.a.h * 8) pend.push((w[j].t - w[i].t) / (w[j].cy - w[i].cy));
+      const m = pend.length ? med(pend) : 0, n0 = med(w.map(b => b.t - m * b.cy)), k = med(t.L.map(b => b.h)) * .2; let mejor = null;
+      for (let d = -.024; d <= .0241; d += .004) { const v = t.L.map(b => b.cy - (b.cx - t.a.cx) * Math.tan(n0 + d + m * b.cy)), o = v.slice().sort((x, y) => x - y); let n = -Math.abs(d) * 100;
+        for (let i = 0; i < o.length; i++) for (let j = i + 1; j < o.length && o[j] - o[i] < 3 * k; j++) n += Math.exp(-(((o[j] - o[i]) / k) ** 2)); if (!mejor || n > mejor.n) mejor = {v, n}; }
+      t.v = new Map(t.L.map((b, i) => [b, mejor.v[i]])); }
+    for (const t of T) { const c = Math.cos(t.ang), s = Math.sin(t.ang); t.L.forEach(b => { b.v = t.v ? t.v.get(b) : -b.cx * s + b.cy * c; b.u = b.cx * c + b.cy * s; }); t.L.sort((a, b) => a.v - b.v);
       t.F = []; for (const b of t.L) { const f = t.F[t.F.length - 1]; if (f && Math.abs(b.v - f.v) < Math.min(b.h, f.h) * .5) { f.b.push(b); f.v = f.b.reduce((a, q) => a + q.v * q.w, 0) / f.b.reduce((a, q) => a + q.w, 0); f.h = Math.max(f.h, b.h); } else t.F.push({v: b.v, h: b.h, b: [b]}); }
       t.F.forEach(f => { f.b.sort((a, b) => a.u - b.u); f.s = f.b.map(b => b.s + (b.alt ? '' : '')).join(' '); f.n = plano(f.s); f.d = f.b.flatMap(b => dinero(b.s)); }); }
     return T;
@@ -121,12 +132,15 @@ const a = mayoria(F[i], serie1), b = iu > 0 ? mayoria(F[iu], serie1) : {}, par =
     const ic = F.findIndex(f => contiene(f.n, 'COMENSALESPOR', 3)), ig1 = buscar(F, 'IMPUESTOSTOTALES', 4);
     let tot = [], imp = [], base = [];
     const cab = F.slice(0, ic > 0 ? ic : 40);
-    if (z) { cab.forEach((f, i) => { if (contiene(f.n, 'TOTALFACTURAS', 3) || contiene(f.n, 'COBROSTOTALES', 3) || /VENTAS:/.test(f.n)) [f, cab[i - 1], cab[i + 1]].forEach(q => q && tot.push(...posibles(q))); }); cab.forEach(f => imp.push(...posibles(f)));
-      const cu = new Map(); cab.forEach(f => posibles(f).forEach(v => cu.set(v, (cu.get(v) || 0) + 1))); const c = [...cu].filter(([v, n]) => n >= 2 && v > 20).sort((a, b) => b[0] - a[0]).find(([v]) => imp.some(i => i > 0 && Math.abs(i / (v - i) - .1) < .004)); if (c) { const i = imp.filter(x => x > 0).sort((a, b) => Math.abs(a / (c[0] - a) - .1) - Math.abs(b / (c[0] - b) - .1))[0]; R.total = c[0]; R.neta = r2(c[0] - i); } }
+    const sinCuenta = f => posibles(f).map(v => v >= 10000 ? r2(v % 10000) : v);   // 28-12: «58 2.693,32» leído sin espacio («582.693,32»)
+    if (z) { cab.forEach((f, i) => { if (contiene(f.n, 'TOTALFACTURAS', 3) || contiene(f.n, 'COBROSTOTALES', 3) || /VENTAS:/.test(f.n)) [f, cab[i - 1], cab[i + 1]].forEach(q => q && tot.push(...sinCuenta(q))); }); cab.forEach(f => imp.push(...sinCuenta(f)));
+      const cu = new Map(); cab.forEach(f => sinCuenta(f).forEach(v => cu.set(v, (cu.get(v) || 0) + 1))); const c = [...cu].filter(([v, n]) => n >= 2 && v > 20).sort((a, b) => b[0] - a[0]).find(([v]) => imp.some(i => i > 0 && Math.abs(i / (v - i) - .1) < .004)); if (c) { const i = imp.filter(x => x > 0).sort((a, b) => Math.abs(a / (c[0] - a) - .1) - Math.abs(b / (c[0] - b) - .1))[0]; R.total = c[0]; R.neta = r2(c[0] - i); } }
     else { const p = cab.flatMap(posibles); const cu = new Map(); p.forEach(v => cu.set(v, (cu.get(v) || 0) + 1)); let m = null; for (const [c, n] of cu) if (n >= 2) for (const [a] of cu) for (const [b] of cu) if (a > b && b > 0 && ig(a + b, c) && Math.abs(b / a - .1) < .004 && (!m || c > m.c)) m = {a, c}; if (m) { R.total = m.c; R.neta = m.a; } }
     if (R.total === undefined) R.err.push('la venta');
+    // 28-12: si aún no hay fecha en la Z: inicio y fin de jornada son el mismo día o el siguiente, y vale el de inicio
+    if (!R.dia && z) { const q = F.slice(0, 14).map(f => fechaHora(f.s)).filter(x => x && reciente(x.f)).map(x => x.f); for (let i = 1; i < q.length && !R.dia; i++) if (q[i] === q[i - 1] || diaAntes(q[i]) === q[i - 1]) R.dia = {f: q[i - 1], turno: 'noche'}; }
     if (ic >= 0) { const o = []; for (let i = ic + 1; i < Math.min(F.length, ic + 12); i++) { const f = F[i]; if (/FAMILIA|DEVOLUC|CANCELA/.test(f.n)) break; if (/COM\.|MEDIA/.test(f.n)) continue; const d = f.d; if (d.length < 2) continue; const e = entero({b: f.b.map(b => ({...b, s: b.s.replace(/\d+[.,]\d\d/g, ' ')}))}); o.push({t: f.s, e, med: d[0], imp: d[1], f}); }
-      R.centros = o.map(c => { const ok = c.e.filter(n => n === 0 ? c.med === 0 : c.med > 0 && Math.abs(n / c.med - Math.round(n / c.med)) < .03 + .006 * n / c.med / c.med), uno = c.e.length === 1 && (c.e[0] === 0) === (c.med === 0) ? c.e[0] : undefined; return {...c, n: ok.length ? ok[0] : uno}; });   // 17-12: «Media Com.» no siempre divide justo (Sala 25 · 1,80): si solo hay un número entero en la línea, vale ese
+      R.centros = o.map(c => { const ok = c.e.filter(n => n === 0 ? c.med === 0 : c.med > 0 && Math.abs(n / c.med - Math.round(n / c.med)) < .03 + .006 * n / c.med / c.med), uno = c.e.length === 1 && (c.e[0] === 0) === (c.med === 0) ? c.e[0] : undefined; return {...c, n: ok.length ? ok[0] : c.med === 0 && c.imp === 0 ? 0 : uno}; });   // 17-12: «Media Com.» no siempre divide justo (Sala 25 · 1,80): si solo hay un número entero en la línea, vale ese
       // 17-12: lo que falta se saca de la propia tira: venta − Glovo/Uber/Just Eat = Σ comensales × «Imp./Com.» (X Ibiza 16-12: 3×7,82 + 6×18,39 = 133,80)
       if (R.total !== undefined) { const ic2 = ic > 0 ? ic : F.length, del = F.slice(0, ic2).filter(f => /^(GLOVO|UBER|JUSTEAT)/.test(f.n) && f.d.length).reduce((a, f) => a + f.d[f.d.length - 1], 0), obj = R.total - del, fal = R.centros.filter(c => c.n === undefined);
         if (fal.length === 1 && fal[0].imp > 0) { const k = R.centros.filter(c => c.n !== undefined).reduce((a, c) => a + c.n * c.imp, 0), x = Math.round((obj - k) / fal[0].imp); if (x >= 0 && Math.abs(obj - k - x * fal[0].imp) <= .02 + .005 * x) fal[0].n = x; }
