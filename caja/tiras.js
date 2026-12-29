@@ -23,6 +23,12 @@
     for (const b of L) { const a = ANC.find(([, f]) => f(b.n)); if (a) T.push({tipo: a[0], a: a[0] === 'kio' ? {...b, w: Math.max(b.w, b.h * 11.5)} : b, L: [], arriba: /^BBV/.test(b.n)}); }
     // 28-12: el título («Informe de caja global» / «Informe de ventas») a veces no se lee: vale la línea de la empresa, que va justo debajo
     if (!T.some(t => t.tipo === 'adx' || t.tipo === 'adz')) { const b = L.find(b => contiene(b.n, 'SABORESADELITAS', 3)); if (b) { const tipo = L.some(q => contiene(q.n, 'PUNTODEVENTA', 3) || contiene(q.n, 'SALDOINICIAL', 3)) ? 'adz' : L.some(q => contiene(q.n, 'MOVIMIENTOSDECAJA', 4)) ? 'adx' : null; if (tipo) T.push({tipo, a: {...b, w: b.w * 1.6}, L: [], arriba: false}); } }
+    // 29-12: tira de cierre fotografiada entera, oscura o movida: no se leen ni el título ni la empresa. Se reconoce por sus otras líneas y el título se coloca donde le toca
+    if (!T.some(t => ['adx', 'adz', 'tpv', 'kio'].includes(t.tipo))) {
+      const tol = e => e.length > 13 ? 4 : e.length > 9 ? 3 : 2, busca = E => E.map(e => L.find(b => b.w > b.h * 2 && b.n.length >= e.length - tol(e) && lev(b.n.slice(0, e.length), e) <= tol(e))).filter(Boolean);
+      const Z = busca(['PUNTODEVENTA', 'FECHADENEGOCIO', 'INICIODEJORNADA', 'USUARIOAPERTURA', 'USUARIOCIERRE', 'SALDOINICIAL', 'COBROSREGISTRADOS', 'INGRESOSENCAJA', 'GASTOSDECAJA', 'SALDOFINAL', 'TOTALFACTURAS', 'IMPUESTOSTOTALES', 'COBROSTOTALES', 'PROPINASREGISTRADAS', 'TOTALALBARANES', 'TOTALPEDIDOS', 'ARQUEODECAJA']), X = busca(['MOVIMIENTOSDECAJA', 'COBROS', 'INCIDENCIAAGORAPAY', 'COMENSALESPORCENTRODEVENTA', 'DEVOLUCIONESPORPRODUCTO', 'CANCELACIONESPORUSUARIO']), mov = X.length && contiene(X[0].n, 'MOVIMIENTOSDECAJA', 4);
+      const tipo = Z.length > 2 ? 'adz' : mov && X.length > 2 ? 'adx' : null;
+      if (tipo) { const E = (tipo === 'adz' ? Z : X).sort((a, b) => a.cy - b.cy), h = E.map(b => b.h).sort((a, b) => a - b)[E.length >> 1], t = E.map(b => b.t).sort((a, b) => a - b)[E.length >> 1], y = E[0].cy - h * 5; T.push({tipo, a: {cx: E[0].x0 + h * 6.5 - Math.tan(t) * (y - E[0].cy), cy: y, w: h * (tipo === 'adz' ? 9.2 : 7), h: h * 1.45, t, n: '', s: '', c: 1}, L: [], arriba: false}); } }
     for (const t of T) {
       const cand = L.filter(b => b.cy > t.a.cy - t.a.h && Math.abs(b.cx - t.a.cx) < t.a.w * 1.3), an = cand.filter(b => b.w > b.h * 4 && b.w > t.a.h * 4).map(b => b.t).sort((a, b) => a - b);
       t.ang = an.length ? an[an.length >> 1] : t.a.t;
@@ -121,6 +127,12 @@ const a = mayoria(F[i], serie1), b = iu > 0 ? mayoria(F[iu], serie1) : {}, par =
     if (R.k.length && R.k.every(k => k.par)) { R.fact = R.k.reduce((a, k) => a + k.par[1] - k.par[0] + 1, 0); R.k.forEach(k => { k.n = k.par[1] - k.par[0] + 1; if (k.v > 0 && (k.v / k.n > 120 || k.v / k.n < 2)) { R.err.push('las facturas de un kiosco'); } }); } else R.err.push('las facturas de los kioscos');
     if (!R.loc) R.err.push('el local'); if (!R.fh) R.err.push('la fecha y hora'); R.dia = turnoDe(R.fh); return R;
   }
+  function comprobar(R, F) {
+    if (F) { R.delivery = F.filter(f => /^(GLOVO|UBER|JUSTEAT)/.test(f.n) && f.d.length).reduce((a, f) => a + f.d[f.d.length - 1], 0); R.imps = [...new Set(F.flatMap(posibles))].filter(v => v > 0); }
+    if (R.com === undefined || !(R.total > 0) || !R.centros) return; const dl = R.delivery || 0, k = R.centros.reduce((a, c) => a + c.n * c.imp, 0), q = R.total - k, I = R.imps || [], m = .3 + .005 * R.com;
+    if (Math.abs(q - (dl < R.total ? dl : 0)) <= R.total * .1) return;
+    if (q > 0 && I.some(a => Math.abs(a - q) <= m || I.some(b => a > b && Math.abs(a + b - q) <= .1))) return;   // el nombre (UBER, GLOVO…) no se leyó, pero su importe sí está en la tira
+    R.com = undefined; if (!R.err.includes('los comensales')) R.err.push('los comensales'); }
   function adel(t) {   // X de mediodía («Informe de ventas») y Z de cierre («Informe de caja global»)
     const F = t.F, R = {tipo: t.tipo, err: [], avi: []}, txt = F.map(f => f.n), z = t.tipo === 'adz';
     const pv = F.map(f => f.n.match(/(PR[I1L]|IBZ|[I1L][B8][I1L]|IBIZA|PRINCESA)-?[T1I]PV/)).find(Boolean); R.loc = pv ? (/^PR/.test(pv[1]) ? 'pri' : 'ibz') : null;
@@ -134,7 +146,8 @@ const a = mayoria(F[i], serie1), b = iu > 0 ? mayoria(F[iu], serie1) : {}, par =
     const cab = F.slice(0, ic > 0 ? ic : 40);
     const sinCuenta = f => posibles(f).map(v => v >= 10000 ? r2(v % 10000) : v);   // 28-12: «58 2.693,32» leído sin espacio («582.693,32»)
     if (z) { cab.forEach((f, i) => { if (contiene(f.n, 'TOTALFACTURAS', 3) || contiene(f.n, 'COBROSTOTALES', 3) || /VENTAS:/.test(f.n)) [f, cab[i - 1], cab[i + 1]].forEach(q => q && tot.push(...sinCuenta(q))); }); cab.forEach(f => imp.push(...sinCuenta(f)));
-      const cu = new Map(); cab.forEach(f => sinCuenta(f).forEach(v => cu.set(v, (cu.get(v) || 0) + 1))); const c = [...cu].filter(([v, n]) => n >= 2 && v > 20).sort((a, b) => b[0] - a[0]).find(([v]) => imp.some(i => i > 0 && Math.abs(i / (v - i) - .1) < .004)); if (c) { const i = imp.filter(x => x > 0).sort((a, b) => Math.abs(a / (c[0] - a) - .1) - Math.abs(b / (c[0] - b) - .1))[0]; R.total = c[0]; R.neta = r2(c[0] - i); } }
+      const cu = new Map(); cab.forEach(f => sinCuenta(f).forEach(v => cu.set(v, (cu.get(v) || 0) + 1))); const cs = [...cu].filter(([v, n]) => n >= 2 && v > 20).sort((a, b) => b[0] - a[0]).filter(([v]) => imp.some(i => i > 0 && Math.abs(i / (v - i) - .1) < .004)), exac = v => imp.some(i => Math.abs(i - v / 11) < .02), c = cs.find(([v]) => exac(v)) || cs.find(([v, n]) => n >= 3);   // 29-12: con el IVA clavado bastan 2 lecturas iguales; si no, hacen falta 3 (1.158,61 por 1.168,61)
+      if (c) { const i = imp.filter(x => x > 0).sort((a, b) => Math.abs(a / (c[0] - a) - .1) - Math.abs(b / (c[0] - b) - .1))[0]; R.total = c[0]; R.neta = r2(c[0] - i); } }
     else { const p = cab.flatMap(posibles); const cu = new Map(); p.forEach(v => cu.set(v, (cu.get(v) || 0) + 1)); let m = null; for (const [c, n] of cu) if (n >= 2) for (const [a] of cu) for (const [b] of cu) if (a > b && b > 0 && ig(a + b, c) && Math.abs(b / a - .1) < .004 && (!m || c > m.c)) m = {a, c}; if (m) { R.total = m.c; R.neta = m.a; } }
     if (R.total === undefined) R.err.push('la venta');
     // 28-12: si aún no hay fecha en la Z: inicio y fin de jornada son el mismo día o el siguiente, y vale el de inicio
@@ -146,7 +159,12 @@ const a = mayoria(F[i], serie1), b = iu > 0 ? mayoria(F[iu], serie1) : {}, par =
         if (fal.length === 1 && fal[0].imp > 0) { const k = R.centros.filter(c => c.n !== undefined).reduce((a, c) => a + c.n * c.imp, 0), x = Math.round((obj - k) / fal[0].imp); if (x >= 0 && Math.abs(obj - k - x * fal[0].imp) <= .02 + .005 * x) fal[0].n = x; }
         else if (fal.length > 1 && fal.every(c => c.imp > 0)) { const B = fal.map(c => c.imp), k = R.centros.filter(c => c.n !== undefined).reduce((a, c) => a + c.n * c.imp, 0), sol = [], prueba = (i, resto, acc) => { if (sol.length > 1) return; if (i === B.length - 1) { const x = Math.round(resto / B[i]), nt = acc.reduce((a, b) => a + b, 0) + x; if (x >= 0 && Math.abs(resto - x * B[i]) <= .02 + .005 * nt) sol.push(acc.concat(x)); return; } for (let n = 0; n * B[i] <= resto + .05 && n < 400; n++) prueba(i + 1, resto - n * B[i], acc.concat(n)); }; prueba(0, obj - k, []); if (sol.length === 1) fal.forEach((c, i) => { c.n = sol[0][i]; }); } }
       if (o.length && R.centros.every(c => c.n !== undefined)) R.com = R.centros.reduce((a, c) => a + c.n, 0); else R.err.push('los comensales'); } else R.err.push('los comensales');
+    // 29-12: si solo baila el año (2028 por 2026), valen el día y el mes cuando salen en 2 líneas de la cabecera
+    if (!R.dia) { const cu = new Map(), hoy = new Date(), anios = [hoy.getUTCFullYear(), hoy.getUTCFullYear() - 1]; F.slice(0, 14).forEach(f => { const q = new Set([f.s, ...f.b.flatMap(b => b.vot || [])].map(fechaHora).filter(Boolean).map(x => anios.map(a => a + x.f.slice(4)).find(reciente)).filter(Boolean)); q.forEach(d => cu.set(d, (cu.get(d) || 0) + 1)); });
+      const m = [...cu].sort((a, b) => b[1] - a[1]), sig = m.length > 1 && z && (diaAntes(m[1][0]) === m[0][0] || diaAntes(m[0][0]) === m[1][0]); if (m.length && m[0][1] >= 2 && (m.length === 1 || m[1][1] < m[0][1]) && !(sig && diaAntes(m[0][0]) === m[1][0])) R.dia = {f: m[0][0], turno: z ? 'noche' : 'mediodia'}; }
+    // 29-12: comensales × «Imp./Com.» + delivery tiene que dar la venta (con margen: el delivery puede leerse mal); si no se parece, no vale
+    comprobar(R, F.slice(0, ic > 0 ? ic : 0));
     if (!R.dia) R.err.push('la fecha'); return R;
   }
-  g.TIRAS = {leer(L) { const T = separar(L.filter(b => b.c > .35)); return T.map(t => t.tipo === 'tpv' ? {...tpv(t), t} : t.tipo === 'kio' ? {...kio(t), t} : t.tipo === 'adx' || t.tipo === 'adz' ? {...adel(t), t} : {tipo: t.tipo, err: [], avi: [], t}); }, turnoDe, r2};
+  g.TIRAS = {leer(L) { const T = separar(L.filter(b => b.c > .35)); return T.map(t => t.tipo === 'tpv' ? {...tpv(t), t} : t.tipo === 'kio' ? {...kio(t), t} : t.tipo === 'adx' || t.tipo === 'adz' ? {...adel(t), t} : {tipo: t.tipo, err: [], avi: [], t}); }, turnoDe, r2, comprobar};
 })(typeof window === 'undefined' ? globalThis : window);
